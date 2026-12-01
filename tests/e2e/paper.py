@@ -112,6 +112,14 @@ with sync_playwright() as p:
     ok(adm.get_by_role('tab', name='Generale').count() == 1, 'the game master still has the overall view')
     res = [r for r in json.loads(adm.evaluate("localStorage.getItem('bvc-demo-v2')"))['results'] if r['game_id'] == g['id']][0]
     ok(res['bonus'] == {'f': 5, 'i': -5} and res['result']['f']['bonus'] == 5 and res['result']['i']['bonus'] == -5, 'the judges\' bonus is stored and counted')
+    # the game master typing the code alone gets a phone preview, not the control room
+    adm.goto(f"{URL}#/join?code={code}&t=1"); time.sleep(0.4)
+    adm.fill('input[placeholder="es. Giulia"]', 'GM'); adm.get_by_role('button', name='Entra nella deal room').click(); time.sleep(1.2); clear(adm)
+    ok(adm.locator('.preview-banner').count() == 1 and adm.locator('.control').count() == 0 and adm.locator('.tabs [data-tab]').count() == 3, 'the game master entering with the code alone sees the phone preview, not the control room')
+    ok(adm.get_by_role('tab', name='Generale').count() == 0, 'the preview hides the overall league, as on a phone')
+    adm.screenshot(path=S + 'p09-gm-preview.png', full_page=True)
+    adm.get_by_role('button', name='Torna alla sala di controllo').click(); time.sleep(0.8); clear(adm)
+    ok(adm.locator('.control').count() == 1, 'one tap goes back to the control room')
     adm.goto(URL + '#/cards/' + g['id']); time.sleep(1)
     ok(adm.locator('.jc dt', has_text='PIN').count() == 2, 'paper join cards carry a PIN for facilitators only')
     adm.screenshot(path=S + 'p08-cards.png', full_page=True)

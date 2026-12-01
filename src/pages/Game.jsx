@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame, useHeartbeat } from '../lib/useGame.js';
 import { useWakeLock } from '../lib/useWakeLock.js';
@@ -91,6 +91,7 @@ export function GameBar({ game, extra }) {
 
 export default function Game() {
   const { id } = useParams();
+  const [sp] = useSearchParams();
   const [snap, reload] = useGame(id);
   useHeartbeat(snap?.me ? id : null, { role: snap?.me?.role });
   useWakeLock(!!snap?.me && snap.game.phase !== 'ended');
@@ -118,14 +119,16 @@ export default function Game() {
     <Shell><div className="joincard narrow"><h2>{L('Non sei in questa partita', 'You are not in this game')}</h2><p>{L('Entra con il codice partita dall\'ingresso.', 'Join with the game code from the entrance.')}</p><Link className="btn primary" to="/">{L('Vai all\'ingresso', 'Go to the entrance')}</Link></div></Shell>
   );
   const stripe = ROUNDS[snap.game.round]?.color;
+  const preview = sp.get('view') === 'phone' && ['admin', 'facilitator'].includes(snap.me.role);
   return (
     <Shell stripe={stripe} right={<GameBar game={snap.game} />} help={{ snap }}>
       <PhaseCard snap={snap} />
-      <Spotlight auto tourKey={snap.me.role === 'player' ? (snap.game.phase === 'lobby' ? 'lobby' : 'player') : snap.me.role === 'viewer' ? (snap.game.phase === 'lobby' ? 'viewer-lobby' : 'viewer') : snap.me.role} />
+      <Spotlight auto tourKey={preview ? 'viewer' : snap.me.role === 'player' ? (snap.game.phase === 'lobby' ? 'lobby' : 'player') : snap.me.role === 'viewer' ? (snap.game.phase === 'lobby' ? 'viewer-lobby' : 'viewer') : snap.me.role} />
       <DemoSwitcher snap={snap} />
-      <NowBar snap={snap} />
+      {!preview && <NowBar snap={snap} />}
       <Suspense fallback={<Loading />}>
-        {snap.me.role === 'admin' ? <ControlRoom snap={snap} reload={reload} /> : snap.me.role === 'facilitator' ? <Facilitate snap={snap} /> : snap.me.role === 'viewer' ? <Watch snap={snap} /> : <Play key={snap.me.team_id} snap={snap} />}
+        {preview ? <Watch snap={snap} preview />
+          : snap.me.role === 'admin' ? <ControlRoom snap={snap} reload={reload} /> : snap.me.role === 'facilitator' ? <Facilitate snap={snap} /> : snap.me.role === 'viewer' ? <Watch snap={snap} /> : <Play key={snap.me.team_id} snap={snap} />}
       </Suspense>
     </Shell>
   );

@@ -90,6 +90,7 @@ export default function ControlRoom({ snap }) {
         <SessionClock g={g} />
         <div className="ctrl-actions">
           <Link className="btn" to={'/screen/' + g.id} target="_blank"><Icon name="screen" /> {L('Proiettore', 'Projector')}</Link>
+          <Link className="btn" to={'/g/' + g.id + '?view=phone'}><Icon name="users" /> {L('Anteprima telefono', 'Phone preview')}</Link>
           <Link className="btn" to={'/cards/' + g.id} target="_blank"><Icon name="qr" /> {L('Join card da stampare', 'Printable join cards')}</Link>
           <button type="button" className="btn" onClick={() => csv(snap)}><Icon name="download" /> CSV</button>
         </div>

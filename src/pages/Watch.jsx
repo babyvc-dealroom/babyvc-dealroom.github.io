@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useLang } from '../lib/i18n.jsx';
 import { useNewItems, tableResults } from '../lib/useGame.js';
 import { useScenario } from '../lib/useScenario.js';
+import { OPENING } from '../engine/model.js';
 import { STORY } from '../content/public.js';
 import { isPaper } from '../lib/phases.js';
 import Journey from '../components/Journey.jsx';
@@ -20,9 +21,14 @@ const tableKey = id => 'bvc-watch-table-' + id;
 // A player's phone in a paper game: the squads negotiate at the table and sign the signing sheet.
 // The phone shows the Journey of the chosen table (with free play), Learn and the two leagues.
 // It never sees offers, cards or envelopes, and every table's results arrive at the debrief.
-export default function Watch({ snap }) {
+// preview: the game master or a facilitator who entered with the code only sees exactly what a phone sees:
+// the results and sweet spots they may already know are hidden until the round is over, as for players.
+export default function Watch({ snap: full, preview }) {
   const { L, lx } = useLang();
-  const g = snap.game;
+  const nav = useNavigate();
+  const g = full.game;
+  const over = r => r < g.round || (r === g.round && ['debrief', 'exit', 'ended'].includes(g.phase));
+  const snap = useMemo(() => (preview ? { ...full, results: (full.results || []).filter(r => over(r.round)), me: { ...full.me, role: 'viewer' } } : full), [full, preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sp] = useSearchParams();
   const [table, setTableState] = useState(() => {
     const q = +sp.get('t');
@@ -33,7 +39,13 @@ export default function Watch({ snap }) {
   const setTable = t => { setTableState(t); try { localStorage.setItem(tableKey(g.id), String(t)); } catch { /* ignore */ } };
   useEffect(() => { if (table) try { localStorage.setItem(tableKey(g.id), String(table)); } catch { /* ignore */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [tab, setTab] = useState('journey');
-  const sc = useScenario(snap);
+  const scAll = useScenario(full);
+  const sc = useMemo(() => {
+    if (!preview) return scAll;
+    const refs = {}, revealed = {};
+    for (const r of [1, 2, 3]) { revealed[r] = scAll.revealed[r] && over(r); refs[r] = revealed[r] ? scAll.refs[r] : { ...OPENING[r] }; }
+    return { ...scAll, refs, revealed };
+  }, [scAll, preview, g.round, g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const [score, setScore] = useState(null);
   const [concept, setConcept] = useState(null);
   const [quiz, setQuiz] = useState(null);
@@ -58,6 +70,12 @@ export default function Watch({ snap }) {
     { role: 'startup', name: nameOf('startup'), total: r.result.f?.total || 0 },
     { role: 'investor', name: nameOf('investor'), total: r.result.i?.total || 0 }] }), [table, snap.teams])); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const banner = preview && (
+    <div className="preview-banner" role="status">
+      <Icon name="screen" /> <span>{L('Anteprima: così vede la partita il telefono di un giocatore. Sei entrato con il solo codice da un dispositivo dello staff.', 'Preview: this is what a player\'s phone sees. You entered with the code only from a staff device.')}</span>
+      <button type="button" className="btn small" onClick={() => nav('/g/' + g.id)}>{full.me.role === 'admin' ? L('Torna alla sala di controllo', 'Back to the control room') : L('Torna ai tuoi tavoli', 'Back to your tables')}</button>
+    </div>
+  );
   const picker = (
     <div className="table-pick" role="radiogroup" aria-label={L('Il tuo tavolo', 'Your table')}>
       {Array.from({ length: g.n_tables }, (_, k) => k + 1).map(t => (
@@ -70,6 +88,7 @@ export default function Watch({ snap }) {
 
   if (!table || g.phase === 'lobby') return (
     <div className="lobby watch-lobby">
+      {banner}
       <motion.div className="lobby-card" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
         <h2>{table ? L(`Sei al tavolo ${table}`, `You are at table ${table}`) : L('A che tavolo sei?', 'Which table are you at?')}</h2>
         <p className="hint">{L('Il numero è sul tavolo o sul foglio firme. Puoi cambiarlo quando vuoi.', 'The number is on the table or the signing sheet. You can change it any time.')}</p>
@@ -84,6 +103,7 @@ export default function Watch({ snap }) {
   const tabs = [['journey', 'route', 'Journey'], ['learn', 'bulb', L('Impara', 'Learn')], ['board', 'trophy', L('Classifica', 'Leaderboard')]];
   return (
     <div className="play watch">
+      {banner}
       <div className="play-head">
         <span className="side-badge table"><Icon name="users" /> {L('Tavolo', 'Table')} {table}</span>
         <span className="vs"><b>{nameOf('startup')}</b> vs <b>{nameOf('investor')}</b></span>

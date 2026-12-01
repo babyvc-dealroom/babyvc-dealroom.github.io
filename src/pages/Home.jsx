@@ -37,7 +37,11 @@ function JoinForm({ invited, autoFocus }) {
       try { localStorage.setItem('bvc-name', name); } catch { /* ignore */ }
       // No PIN: a player's phone in a paper game (it watches its table). With a PIN: a facilitator, or a squad in an app game.
       const r = pin.trim() ? await api.joinGame(code, pin, name.trim()) : await api.watchGame(code, name.trim());
-      nav('/g/' + r.game_id + (r.role === 'viewer' && sp.get('t') ? '?t=' + sp.get('t') : ''));
+      // Code only, from a device that is already game master or facilitator of this game: show what a phone sees,
+      // with a way back, instead of silently opening the staff view.
+      const phone = !pin.trim() && ['admin', 'facilitator'].includes(r.role);
+      const q = [phone && 'view=phone', (r.role === 'viewer' || phone) && sp.get('t') && 't=' + sp.get('t')].filter(Boolean).join('&');
+      nav('/g/' + r.game_id + (q ? '?' + q : ''));
     } catch (x) {
       const m = x.message, MSG = {
         GAME_NOT_FOUND: L('Nessuna partita con questo codice. Controlla i 6 caratteri sulla tua join card o sullo schermo della sala.', 'No game with this code. Check the 6 characters on your join card or the room screen.'),
