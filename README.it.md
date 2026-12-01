@@ -27,7 +27,8 @@ I founder vedono il primo term sheet quando conta di più. Gli investitori impar
 |---|---|---|
 | Game master | «Organizza una partita» | un account gratuito (nome, email, password), approvato dall'owner nella console |
 | Facilitator | pagina iniziale | codice partita + PIN del suo tavolo (vede solo quel tavolo) |
-| Squadra | pagina iniziale | codice partita + PIN della squadra, oppure il QR della join card |
+| Telefono di un giocatore (partite su carta, la scelta predefinita) | pagina iniziale | solo il codice partita, poi sceglie il tavolo (o il QR con codice e tavolo). Vede Journey con gioco libero, Impara e le due leghe; i risultati arrivano al debrief. Si tratta al tavolo e si firma sul foglio firme, come nel volantino |
+| Squadra (partite nell'app, facoltative) | pagina iniziale | codice partita + PIN della squadra, oppure il QR della join card |
 | Proiettore | pulsante del game master | la sessione del game master |
 
 **Non esiste una password predefinita.** Ogni organizzatore crea il proprio account dal sito e l'owner lo approva nella console `/easteregg`; l'owner stesso è nella lista `organisers`. Codici e PIN si generano a ogni partita e li vede solo il game master, nella scheda «Accessi».
@@ -41,7 +42,8 @@ Le istruzioni nell'app (icona del libro) mostrano **solo il tuo ruolo**, con un 
 - **Durata della sessione.** Scegli 1 h, 1 h 30, 2 h o 2 h 30 e i minuti di ogni fase si adattano; nella sala di controllo vedi quanto manca e a che ora finisci.
 - **Rientro con un tocco.** Chi chiude il browser riapre il sito e trova «Torna al gioco», senza codice né PIN. Durante la partita lo schermo del telefono resta acceso.
 - **Salute della sala.** Ogni dispositivo manda un segnale ogni 15 secondi: il game master vede pallini verdi e rossi accanto ai nomi e un pannello con i problemi e come risolverli.
-- **Ingressi chiusi.** All'inizio del round 1 gli ingressi si chiudono da soli; il game master li riapre in un clic per chi arriva tardi.
+- **Ingressi chiusi.** All'inizio del round 1 gli ingressi con PIN si chiudono da soli; il game master li riapre in un clic per chi arriva tardi. Il telefono di un giocatore in una partita su carta entra sempre: non legge niente di riservato.
+- **Punteggio come nel volantino.** Fino a 105 punti a round (chiusura 20, valore conquistato 45, valore creato 15, scambi 10, relazione 10, bonus dei giudici ±5 solo con clausole aggiuntive), due leghe, a parità vince il totale relazione. Giocatori e facilitator vedono solo i totali; il punto ottimale non è mai al centro di una fascia né di una scala di opzioni.
 - **Console operativa (`/easteregg`).** Una pagina non linkata, protetta da password verificata dal database, dove l'owner vede tutte le partite, le squadre, i PIN e i dispositivi, con un elenco dei problemi in ordine di gravità, popup su come risolverli, azioni rapide, un simulatore di guasti e la lista di controllo prima della sessione. La password si imposta nel SQL editor di Supabase con `select ops_set_password('…');` e non compare mai nel codice.
 
 ## Gratis e senza dati da conservare
