@@ -50,12 +50,6 @@ describe('scoring with the pack cards', () => {
     expect(judgeBonus({ outcome: 'signed', extra: 'x', bonus: { f: 37 } }, 'f')).toBe(5);
     expect(extra.f.total).toBeLessThanOrEqual(SCORING.max);
   });
-  it('the sweet spot is never the middle of a band or of the slider', () => {
-    for (const r of [1, 2, 3]) for (const c of packCards(SECRETS, r).filter(c => c.type === 'num')) {
-      const mid = (c.band[0] + c.band[1]) / 2;
-      expect(Math.abs(mid - (c.lo + c.hi) / 2)).toBeGreaterThan(0.1);
-    }
-  });
   it('leaderboard ranks per league over N rounds', () => {
     const teams = [1, 2].flatMap(k => [{ id: 's' + k, table_no: k, role: 'startup' }, { id: 'i' + k, table_no: k, role: 'investor' }]);
     const res = [{ table_no: 1, round: 1, status: 'scored', result: { f: { total: 80, rel: 8 }, i: { total: 60, rel: 7 } } },
@@ -72,6 +66,12 @@ describe.skipIf(!IS_REAL_PACK)('kit v3 solutions (real pack only)', () => {
     const { r1, r2, r3 } = journey(sweet[1], sweet[2], sweet[3]);
     expect(r2.founders).toBeGreaterThan(0.5); expect(r3.founders).toBeGreaterThan(0.38);
     expect(r1.s).toBeGreaterThanOrEqual(0.13); expect(r2.table.Brezza).toBeGreaterThan(0.13); expect(r3.table.Verdis).toBeGreaterThan(0.135);
+  });
+  it('the sweet spot is never the middle of a band or of the slider', () => {
+    for (const r of [1, 2, 3]) for (const c of packCards(SECRETS, r).filter(c => c.type === 'num')) {
+      const mid = (c.band[0] + c.band[1]) / 2;
+      expect(Math.abs(mid - (c.lo + c.hi) / 2)).toBeGreaterThan(0.1);
+    }
   });
   it('the sweet spot is off-centre: the two sides do not score the same', () => {
     for (const r of [1, 2, 3]) {
