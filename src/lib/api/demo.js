@@ -212,6 +212,16 @@ export const api = {
     db.members.push({ game_id: g.id, user_id: me().id, role, team_id, tables, name: (name || '').slice(0, 40), joined_at: new Date().toISOString() });
     attempt(g.id, true); save(); return { game_id: g.id, role, team_id, tables };
   },
+  async watchGame(c, name) {
+    await api.ensureUser();
+    if (recentFails(a => a.user_id === me().id) >= 8) fail('TOO_MANY_ATTEMPTS');
+    const g = db.games.find(x => x.code === c.trim().toUpperCase());
+    if (!g) { attempt(null, false); save(); fail('GAME_NOT_FOUND'); }
+    const old = member(g.id);
+    if (old) return { game_id: g.id, role: old.role, team_id: old.team_id || null };
+    db.members.push({ game_id: g.id, user_id: me().id, role: 'viewer', team_id: null, tables: [], name: (name || '').slice(0, 40), joined_at: new Date().toISOString() });
+    attempt(g.id, true); save(); return { game_id: g.id, role: 'viewer', team_id: null };
+  },
   async snapshot(gid) {
     const g = game(gid), m = member(gid); if (!g || !m) return null;
     const of = t => db[t].filter(x => x.game_id === gid);
@@ -222,7 +232,8 @@ export const api = {
       offers: of('offers').filter(o => can(o.table_no) || o.table_no === tm?.table_no),
       votes: of('votes').filter(v => can(v.table_no) || (v.table_no === tm?.table_no && v.from_role === tm?.role)),
       events: of('events').filter(e => m.role === 'admin' || (m.role === 'facilitator' && (e.table_no == null || can(e.table_no)))
-        || (m.role === 'player' && (e.audience === 'all' || e.audience === tm?.role) && (e.table_no == null || e.table_no === tm?.table_no))) };
+        || (m.role === 'player' && (e.audience === 'all' || e.audience === tm?.role) && (e.table_no == null || e.table_no === tm?.table_no))
+        || (m.role === 'viewer' && e.audience === 'all' && e.table_no == null && e.kind !== 'envelope')) };
     if (m.role === 'admin') {
       snap.pins = Object.fromEntries(snap.teams.map(t => [t.id, db.pins[t.id]])); snap.facPins = { ...db.secrets[gid] };
       const pr = presence(); snap.presence = Object.fromEntries(Object.values(pr).filter(x => x.game_id === gid).map(x => [x.user_id, x]));
@@ -233,18 +244,19 @@ export const api = {
   async myCards(gid) {
     const g = game(gid);
     if (staff(gid)) return SECRETS.filter(s => s.round <= g.n_rounds);
-    const tm = team(gid); if (!tm) return [];
     const over = r => r < g.round || (r === g.round && ['debrief', 'exit', 'ended'].includes(g.phase));
+    if (member(gid)?.role === 'viewer') return SECRETS.filter(s => s.kind === 'sweet' && over(s.round));
+    const tm = team(gid); if (!tm) return [];
     return SECRETS.filter(s => (g.phase !== 'lobby' && s.round <= g.round && s.kind === 'card_' + tm.role) || (s.kind === 'sweet' && over(s.round)));
   },
   async setGame(gid, patch) { if (member(gid)?.role !== 'admin') fail('ADMIN_ONLY'); Object.assign(game(gid), patch); save(); },
   async sendOffer(o) {
     const g = game(o.game_id), tm = team(o.game_id);
-    if (!tm || tm.table_no !== o.table_no || tm.role !== o.from_role || g.round !== o.round || !['negotiate', 'sign'].includes(g.phase)) fail('OFFER_NOT_ALLOWED');
+    if (!tm || tm.table_no !== o.table_no || tm.role !== o.from_role || g.round !== o.round || !['negotiate', 'sign'].includes(g.phase) || g.settings?.paper !== false) fail('OFFER_NOT_ALLOWED');
     if (db.results.some(r => r.game_id === o.game_id && r.table_no === o.table_no && r.round === o.round)) fail('ALREADY_SIGNED');
     if (!validTerms(o.round, o.terms)) fail('INVALID_TERMS');
     db.offers.forEach(x => { if (x.game_id === o.game_id && x.table_no === o.table_no && x.round === o.round && x.status === 'open') x.status = 'countered'; });
-    db.offers.push({ ...o, id: id(), status: 'open', author: me().id, created_at: new Date().toISOString() }); save();
+    db.offers.push({ ...o, extra: (o.extra || '').slice(0, 280) || null, id: id(), status: 'open', author: me().id, created_at: new Date().toISOString() }); save();
   },
   async acceptOffer(oid) {
     const o = db.offers.find(x => x.id === oid); if (!o || o.status !== 'open') fail('OFFER_CLOSED');
@@ -252,7 +264,7 @@ export const api = {
     if (!tm || tm.table_no !== o.table_no || tm.role === o.from_role) fail('NOT_YOUR_OFFER');
     if (g.round !== o.round || !['negotiate', 'sign'].includes(g.phase)) fail('ROUND_CLOSED');
     o.status = 'accepted';
-    db.results.push({ game_id: o.game_id, table_no: o.table_no, round: o.round, outcome: 'signed', terms: o.terms, trades: {}, rel: {}, facts: {}, breach: {}, result: null, status: 'signed', offer_id: o.id, updated_at: new Date().toISOString() });
+    db.results.push({ game_id: o.game_id, table_no: o.table_no, round: o.round, outcome: 'signed', terms: o.terms, extra: (o.extra || '').trim() || null, bonus: {}, trades: {}, rel: {}, facts: {}, breach: {}, result: null, status: 'signed', offer_id: o.id, updated_at: new Date().toISOString() });
     db.events.push({ id: db.seq++, game_id: o.game_id, table_no: null, round: o.round, kind: 'signed', audience: 'all', payload: { table_no: o.table_no }, created_at: new Date().toISOString() });
     save();
   },
@@ -260,6 +272,7 @@ export const api = {
   async vote(v) { db.votes = db.votes.filter(x => !(x.game_id === v.game_id && x.table_no === v.table_no && x.round === v.round && x.from_role === v.from_role)); db.votes.push(v); save(); },
   async saveResult(row) {
     if (!canTable(row.game_id, row.table_no)) fail('NOT_YOUR_TABLE');
+    if (['f', 'i'].some(k => ![-5, 0, 5].includes(+(row.bonus?.[k] ?? 0)))) fail('results_bonus_check');
     db.results = db.results.filter(r => !(r.game_id === row.game_id && r.table_no === row.table_no && r.round === row.round));
     db.results.push({ ...row, updated_at: new Date().toISOString() }); save();
   },
@@ -293,10 +306,10 @@ export const api = {
   // Demo only: play every role from one window.
   async switchTo(gid, who) {
     if (who === 'admin') { setMe(org()); listeners.forEach(f => f()); return; }
-    const isFac = who.startsWith('fac-'), uid = 'demo-' + gid.slice(0, 8) + '-' + who;
+    const isFac = who.startsWith('fac-'), isViewer = who === 'viewer', uid = 'demo-' + gid.slice(0, 8) + '-' + who;
     if (!db.members.some(m => m.game_id === gid && m.user_id === uid)) {
       const t = db.teams.find(x => x.id === who);
-      db.members.push({ game_id: gid, user_id: uid, role: isFac ? 'facilitator' : 'player', team_id: t?.id || null, tables: isFac ? [+who.slice(4)] : [], name: isFac ? 'Facilitator ' + who.slice(4) : 'Demo', joined_at: new Date().toISOString() });
+      db.members.push({ game_id: gid, user_id: uid, role: isFac ? 'facilitator' : isViewer ? 'viewer' : 'player', team_id: t?.id || null, tables: isFac ? [+who.slice(4)] : [], name: isFac ? 'Facilitator ' + who.slice(4) : isViewer ? 'Telefono' : 'Demo', joined_at: new Date().toISOString() });
     }
     setMe({ id: uid, is_anonymous: true }); save();
   },
@@ -305,6 +318,6 @@ export const api = {
   async adopt(uid) { if (db.members.some(m => m.user_id === uid)) setMe({ id: uid, is_anonymous: true }); },
   // Looks at a game as another identity of this browser without switching to it.
   async snapshotAs(gid, uid) { const prev = me(); setMe({ id: uid, is_anonymous: true }); try { return await api.snapshot(gid); } finally { setMe(prev); } },
-  whoAmI(gid) { const m = member(gid); return !m ? '' : m.role === 'admin' ? 'admin' : m.role === 'facilitator' ? 'fac-' + (m.tables || [1])[0] : m.team_id; },
+  whoAmI(gid) { const m = member(gid); return !m ? '' : m.role === 'admin' ? 'admin' : m.role === 'facilitator' ? 'fac-' + (m.tables || [1])[0] : m.role === 'viewer' ? 'viewer' : m.team_id; },
   async kick(gid, userId) { db.members = db.members.filter(m => !(m.game_id === gid && m.user_id === userId)); save(); },
 };

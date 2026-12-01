@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { journey, tablePath, exitProceeds, round1, walkBreaches, OPENING } from './model.js';
-import { scoreRound, packCards } from './scoring.js';
+import { scoreRound, packCards, judgeBonus, SCORING } from './scoring.js';
 import { leaderboard } from './leaderboard.js';
 import { SECRETS } from '@private-pack';
 import { IS_REAL_PACK } from '../../scenarios/flussi-energy/resolve.mjs';
@@ -39,6 +39,23 @@ describe('scoring with the pack cards', () => {
       expect(s.f.create).toBe(15); expect(s.i.create).toBe(15);
     }
   });
+  it('judges\' bonus: +5 or -5 per side, only with additional terms on a signed deal, 105 at most', () => {
+    const cards = packCards(SECRETS, 1);
+    const base = signed(sweet[1], { trades: { f: 10, i: 10 }, rel: { f: 10, i: 10 } });
+    const none = scoreRound(1, { ...base, bonus: { f: 5, i: 5 } }, {}, cards, sweet);
+    const extra = scoreRound(1, { ...base, extra: 'Earn-out per Luca', bonus: { f: 5, i: -5 } }, {}, cards, sweet);
+    expect(none.f.bonus).toBe(0);
+    expect(extra.f.total - none.f.total).toBe(5); expect(extra.i.total - none.i.total).toBe(-5);
+    expect(judgeBonus({ outcome: 'argued', extra: 'x', bonus: { f: 5 } }, 'f')).toBe(0);
+    expect(judgeBonus({ outcome: 'signed', extra: 'x', bonus: { f: 37 } }, 'f')).toBe(5);
+    expect(extra.f.total).toBeLessThanOrEqual(SCORING.max);
+  });
+  it('the sweet spot is never the middle of a band or of the slider', () => {
+    for (const r of [1, 2, 3]) for (const c of packCards(SECRETS, r).filter(c => c.type === 'num')) {
+      const mid = (c.band[0] + c.band[1]) / 2;
+      expect(Math.abs(mid - (c.lo + c.hi) / 2)).toBeGreaterThan(0.1);
+    }
+  });
   it('leaderboard ranks per league over N rounds', () => {
     const teams = [1, 2].flatMap(k => [{ id: 's' + k, table_no: k, role: 'startup' }, { id: 'i' + k, table_no: k, role: 'investor' }]);
     const res = [{ table_no: 1, round: 1, status: 'scored', result: { f: { total: 80, rel: 8 }, i: { total: 60, rel: 7 } } },
@@ -50,14 +67,17 @@ describe('scoring with the pack cards', () => {
 
 // Numbers from the kit's solutions: they need the real pack and do not run on the public sample.
 describe.skipIf(!IS_REAL_PACK)('kit v3 solutions (real pack only)', () => {
-  it('sweet-spot path: founders 55.6% after seed, 40.1% after Series A, about €60M at a €150M exit', () => {
-    const { r2, r3 } = journey(sweet[1], sweet[2], sweet[3]);
-    expect(pct(r2.founders)).toBe(55.6); expect(pct(r3.founders)).toBe(40.1);
-    expect(Math.round(exitProceeds(journey(sweet[1], sweet[2], sweet[3]), 150).founders)).toBe(60);
+  // No literal sweet-spot numbers here: this file is public, the pack is not.
+  it('sweet-spot path keeps every side within its objectives', () => {
+    const { r1, r2, r3 } = journey(sweet[1], sweet[2], sweet[3]);
+    expect(r2.founders).toBeGreaterThan(0.5); expect(r3.founders).toBeGreaterThan(0.38);
+    expect(r1.s).toBeGreaterThanOrEqual(0.13); expect(r2.table.Brezza).toBeGreaterThan(0.13); expect(r3.table.Verdis).toBeGreaterThan(0.135);
   });
-  it('sweet spot gives 71.5 points to both sides', () => {
-    const s = scoreRound(1, signed(sweet[1]), {}, packCards(SECRETS, 1), sweet);
-    expect(s.f.total).toBe(71.5); expect(s.i.total).toBe(71.5);
+  it('the sweet spot is off-centre: the two sides do not score the same', () => {
+    for (const r of [1, 2, 3]) {
+      const s = scoreRound(r, signed(sweet[r]), {}, packCards(SECRETS, r), sweet);
+      expect(Math.abs(s.f.total - s.i.total)).toBeGreaterThan(1);
+    }
   });
   it('demo table 2: a €46M Series A breaks the 38% walk-away and zeroes the startup claim value', () => {
     const prev = { 1: signed({ cap: 4.0, deadEquity: 0, rights: 1 }), 2: signed({ pre: 9, pool: 12, poolCheck: true, board: 1 }) };

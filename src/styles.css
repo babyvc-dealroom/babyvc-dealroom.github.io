@@ -5,7 +5,7 @@
   --lime: #E4F36B; --r1: #23804A; --r2: #0B7476; --r3: #2F5FD0;
   --startup: #C4521F; --investor: #1F3A5F; --env: #F2C14E; --warn: #B83A1A; --ok: #23804A;
   --h-Andrea: #D9622B; --h-Chiara: #F2A65A; --h-Luca: #9AA39C; --h-ESOP: #7A3FC4; --h-Angels: #B8860B; --h-Lanterna: #2E9E5B;
-  --h-Lumen: #0F8B8D; --h-Club: #1F3A5F; --h-Verdis: #2F5FD0; --h-Nova: #C2411F;
+  --h-Brezza: #0F8B8D; --h-Club: #1F3A5F; --h-Verdis: #2F5FD0; --h-Nova: #C2411F;
   --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
   --body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --doc: 'Newsreader', Georgia, serif;
@@ -937,3 +937,27 @@ body:has(.ping) .coach-dock { display: none }
 .sc-bar { display: block; height: 4px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 3px }
 .sc-bar i { display: block; height: 100%; background: var(--ok); transition: width .6s }
 .gamelist .ico { width: 14px; height: 14px; vertical-align: -2px }
+
+/* score reveal: totals only */
+.sr-sides { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap }
+.sr-side { display: flex; flex-direction: column; gap: 4px; align-items: center }
+.sr-side > span { display: flex; gap: 6px; align-items: center; font: 700 15px var(--display) }
+.sr-side.startup > span { color: var(--startup) } .sr-side.investor > span { color: var(--investor) }
+.sr-sides:not(.one) .sr-total { font-size: 64px }
+.sheet-extra { margin: 4px 18px 10px; padding: 8px 10px; border-left: 3px solid var(--rc); background: var(--soft); border-radius: 6px; font-size: 13px }
+.sheet-extra b { display: block; font: 700 12px var(--display); margin-bottom: 2px }
+.sheet-extra p { margin: 0; white-space: pre-wrap }
+.ss-total small { font-size: 14px; color: var(--muted); margin-left: 4px; font-weight: 500 }
+.extra-field textarea { width: 100% }
+.env-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) }
+.env-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+.env-list li div { display: flex; flex-direction: column; gap: 2px }
+.env-list small { color: var(--muted) } .env-list p { margin: 4px 0 0; font-size: 13px }
+.table-pick { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin: 12px 0 }
+.table-pick .tp { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; cursor: pointer; min-height: 44px }
+.table-pick .tp b { font: 800 22px var(--display) } .table-pick .tp small { color: var(--muted); font-size: 12px }
+.table-pick .tp.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--lime) inset }
+.table-pick .tp:focus-visible { outline: 3px solid var(--investor); outline-offset: 2px }
+.watch-note { margin: 4px 0 10px }
+.brief-step { font: 600 13px var(--body); color: var(--muted); margin-left: 6px }
+.side-badge.table { background: var(--ink); color: #fff }

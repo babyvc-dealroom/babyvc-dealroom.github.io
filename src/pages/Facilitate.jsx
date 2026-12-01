@@ -15,6 +15,7 @@ import { Loading } from '../components/Shell.jsx';
 import { useScenario } from '../lib/useScenario.js';
 import LearnHub from '../components/Learn.jsx';
 import { errText } from '../lib/net.js';
+import { isPaper } from '../lib/phases.js';
 
 const ScoreForm = lazy(() => import('../components/ScoreForm.jsx'));
 
@@ -45,7 +46,7 @@ export default function Facilitate({ snap }) {
   const remindB = useRef(false);
   useEffect(() => {
     const tot = (g.settings?.minutes?.negotiate || 15) * 60;
-    if (g.phase === 'negotiate' && left != null && tot - left >= 540 && !remindB.current) { remindB.current = true; coach.say(L('Minuto 9: se nessuna leva è chiusa, apri la busta B.', 'Minute 9: if no lever has closed, open Envelope B.'), 'warn'); }
+    if (g.phase === 'negotiate' && left != null && tot - left >= 540 && !remindB.current) { remindB.current = true; coach.say(L('Minuto 9: se la busta B è ancora chiusa, aprila adesso.', 'Minute 9: if Envelope B is still sealed, open it now.'), 'warn'); }
     if (g.phase !== 'negotiate') remindB.current = false;
   }, [left, g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -57,6 +58,9 @@ export default function Facilitate({ snap }) {
   const card = sc.card;
   const votes = snap.votes.filter(v => v.table_no === table && v.round === round);
   const results = tableResults(snap, table);
+  const paper = isPaper(g);
+  const WHEN = { A: L('Dopo le offerte di apertura', 'After the opening offers'), B: L('Quando si chiude la prima leva, o al minuto 9', 'When the first lever closes, or at minute 9'), spare: L('Solo se le 3 leve sono chiuse presto', 'Only if all 3 levers close early') };
+  const forWhom = env => env?.audience === 'all' ? L('entrambe le squadre', 'both squads') : env?.audience === 'startup' ? L('la startup', 'the startup') : L('gli investitori', 'the investors');
 
   const open = async k => { try { await api.openEnvelope(g.id, table, k); sfx.envelope(); } catch (x) { coach.say(errText(x, L), 'warn'); } };
 
@@ -71,11 +75,28 @@ export default function Facilitate({ snap }) {
       {snap.me.role !== 'admin' && <p className="hint"><Icon name="key" /> {L('Vedi solo i tavoli assegnati a te. Per seguirne un altro, rientra con il PIN facilitator di quel tavolo.', 'You only see the tables assigned to you. To follow another one, join again with that table\'s facilitator PIN.')}</p>}
       <div className="pairing"><span className="startup"><Icon name="bulb" /> {nameOf('startup')}</span><i>vs</i><span className="investor">{nameOf('investor')} <Icon name="briefcase" /></span></div>
 
+      {paper ? (
+        <section className="panel env-paper">
+          <h3><Icon name="mail" /> {L('Buste di carta', 'Paper envelopes')}: {lx(ROUNDS[g.round].name)}</h3>
+          <p className="hint">{L('Le apri tu al tavolo, sigillate. Qui trovi quando, per chi e cosa dicono.', 'You open them at the table, sealed. Here is when, for whom and what they say.')}</p>
+          <ol className="env-list">
+            {['A', 'B', 'spare'].map(k => {
+              const env = card(g.round, 'env_' + k);
+              return (
+                <li key={k}>
+                  <span className="eb-key">{k === 'spare' ? L('Ris.', 'Spare') : k}</span>
+                  <div><b>{env ? lx(env.body).title : '…'}</b><small>{WHEN[k]}. {L('Per', 'For')} {forWhom(env)}.</small>{env && <p>{lx(env.body).text}</p>}</div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : (
       <div className="fac-grid">
         <section className="panel">
           <h3><Icon name="mail" /> {L('Buste del round', 'Round envelopes')} {lx(ROUNDS[g.round].name)}</h3>
           <div className="env-buttons">
-            {[['A', L('Dopo le offerte di apertura', 'After the opening offers')], ['B', L('Prima leva chiusa o minuto 9', 'First lever closed or minute 9')], ['spare', L('Solo se le 3 leve sono chiuse presto', 'Only if all 3 levers close early')]].map(([k, when]) => {
+            {['A', 'B', 'spare'].map(k => [k, WHEN[k]]).map(([k, when]) => {
               const env = card(g.round, 'env_' + k), done = opened.includes(k);
               return (
                 <motion.button key={k} type="button" className={'envbtn' + (done ? ' done' : '')} disabled={done || !['negotiate', 'sign'].includes(g.phase)} onClick={() => open(k)} whileTap={{ scale: 0.95 }}>
@@ -104,6 +125,7 @@ export default function Facilitate({ snap }) {
           <p className="hint"><Icon name="users" /> {L('Voti relazione ricevuti', 'Relationship votes in')}: {votes.length}/2</p>
         </section>
       </div>
+      )}
 
       <section className="panel">
         <div className="panel-h">

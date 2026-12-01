@@ -5,6 +5,7 @@ import { celebrate, sfx } from '../lib/fx.js';
 import { ROUNDS } from '../content/public.js';
 import TermSheet from './TermSheet.jsx';
 import Icon from './Icon.jsx';
+import { SCORING } from '../engine/scoring.js';
 import { AutoTerms } from './Coach.jsx';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -77,7 +78,7 @@ export function SignedOverlay({ deal, names, onClose, children }) {
       {deal && (
         <div className="signed">
           <motion.div initial={{ rotate: -3, y: 60, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
-            <TermSheet round={deal.round} terms={deal.terms} from="startup" fromName={names[0]} toName={names[1]} status="accepted" signing />
+            <TermSheet round={deal.round} terms={deal.terms} extra={deal.extra} from="startup" fromName={names[0]} toName={names[1]} status="accepted" signing />
           </motion.div>
           <motion.h2 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.6 }}>{L('Deal firmato. Quello che avete firmato resta firmato.', 'Deal signed. What you signed stays signed.')}</motion.h2>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.9 }}>{children}</motion.div>
@@ -94,29 +95,25 @@ function CountUp({ to, delay = 0 }) {
   return <>{num(v, 1)}</>;
 }
 
-// Score reveal for one squad: the total counts up, then each component fills in turn.
+// Score reveal: only the totals (the breakdown stays with the judges). data: { round, sides: [{ role, name, total, mine }] }
 export function ScoreOverlay({ data, onClose }) {
-  const { L, lx, num } = useLang();
-  useEffect(() => { if (data) { const t = setTimeout(sfx.score, 1500); const t2 = setTimeout(() => data.s.total >= 60 && celebrate(), 1600); return () => { clearTimeout(t); clearTimeout(t2); }; } }, [data]);
+  const { L, lx } = useLang();
+  useEffect(() => { if (data) { const t = setTimeout(sfx.score, 1500); const t2 = setTimeout(() => data.sides.some(x => x.mine !== false && x.total >= 60) && celebrate(), 1600); return () => { clearTimeout(t); clearTimeout(t2); }; } }, [data]);
   if (!data) return <Overlay open={false} />;
-  const s = data.s;
-  const parts = [['close', L('Chiusura', 'Close the deal'), 20, 'var(--ink)'], ['claim', L('Valore conquistato', 'Claim value'), 45, data.role === 'startup' ? 'var(--startup)' : 'var(--investor)'], ['create', L('Valore creato', 'Create value'), 15, 'var(--r1)'], ['trades', L('Scambi', 'Trades'), 10, 'var(--r2)'], ['rel', L('Relazione', 'Relationship'), 10, 'var(--r3)']];
+  const one = data.sides.length === 1;
   return (
     <Overlay open onClose={onClose} label={L('Punteggio', 'Score')}>
       <div className="score-reveal" style={{ '--rc': ROUNDS[data.round].color }}>
-        <div className="sr-round"><Icon name={ROUNDS[data.round].icon} /> {lx(ROUNDS[data.round].name)}: {L('il vostro punteggio', 'your score')}</div>
-        <div className="sr-total"><CountUp to={s.total} /><small>/ 100</small></div>
-        <div className="sr-parts">
-          {parts.map(([k, t, max, c], i) => (
-            <div key={k} className="sr-part">
-              <span>{t}</span>
-              <div className="sr-track"><motion.i style={{ background: c }} initial={{ width: 0 }} animate={{ width: (Math.max(0, s[k]) / max) * 100 + '%' }} transition={{ delay: 0.4 + i * 0.25, duration: 0.6 }} /></div>
-              <b>{num(s[k] || 0, 1)}<small>/{max}</small></b>
+        <div className="sr-round"><Icon name={ROUNDS[data.round].icon} /> {lx(ROUNDS[data.round].name)}: {one ? L('il vostro punteggio', 'your score') : L('il punteggio del tavolo', 'the table\'s score')}</div>
+        <div className={'sr-sides' + (one ? ' one' : '')}>
+          {data.sides.map((x, i) => (
+            <div key={x.role} className={'sr-side ' + x.role}>
+              {!one && <span><Icon name={x.role === 'startup' ? 'bulb' : 'briefcase'} /> {x.name}</span>}
+              <div className="sr-total"><CountUp to={x.total} delay={i * 0.3} /><small>/ {SCORING.max}</small></div>
             </div>
           ))}
-          {s.pen < 0 && <div className="sr-part pen"><span>{L('Penalità', 'Penalties')}</span><div /><b>{num(s.pen, 0)}</b></div>}
         </div>
-        {s.breach && <p className="hint warn"><Icon name="alert" /> {L('Walk-away superato: valore conquistato azzerato.', 'Walk-away breached: claim value set to zero.')}</p>}
+        <p className="hint">{L('Il dettaglio lo commenta il game master al debrief.', 'The game master goes through the details at the debrief.')}</p>
         <button type="button" className="btn primary" onClick={onClose}>{L('Vai alla classifica', 'See the leaderboard')}</button>
       </div>
     </Overlay>

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     adm.get_by_role('button', name='Nuova partita').click()
     adm.locator('.wizard input[type=range]').fill('2')
     adm.screenshot(path=S + '01-wizard.png', full_page=True)
-    adm.get_by_role('button', name='Crea la partita').click()
+    adm.get_by_role('button', name="Nell'app, con il PIN di squadra").click(); adm.get_by_role('button', name='Crea la partita').click()
     adm.wait_for_selector('.control'); time.sleep(0.4)
     time.sleep(0.4); clear(adm)
     db = json.loads(adm.evaluate("localStorage.getItem('bvc-demo-v2')"))
@@ -61,7 +61,8 @@ with sync_playwright() as p:
     s1.locator('.composer input[type=range]').fill('6')
     s1.locator('.composer .chip').nth(2).click()   # deadEquity buyback
     s1.locator('.composer fieldset').nth(1).locator('.chip').nth(3).click()  # rights info + capped
-    s1.fill('.composer textarea', 'Cap alto, ma vi diamo un cap table pulito con il buyback di Luca.')
+    s1.fill('.composer textarea >> nth=0', 'Cap alto, ma vi diamo un cap table pulito con il buyback di Luca.')
+    s1.fill('.composer textarea >> nth=1', 'Roberto Galli entra come advisor operativo per 12 mesi.')
     s1.screenshot(path=S + '05-composer.png', full_page=True)
     s1.get_by_role('button', name='Manda il term sheet').click(); time.sleep(0.5); s1.screenshot(path=S + '05b-badge.png'); time.sleep(0.8)
     i1.screenshot(path=S + '06-investor-incoming.png')
@@ -69,6 +70,7 @@ with sync_playwright() as p:
     i1.get_by_role('button', name='Controproposta', exact=True).click(); time.sleep(0.3)
     i1.locator('.composer input[type=range]').fill('4.5')
     i1.locator('.composer fieldset').nth(1).locator('.chip').nth(2).click()
+    i1.fill('.composer textarea >> nth=1', 'Roberto Galli entra come advisor operativo per 12 mesi.')
     i1.get_by_role('button', name='Manda la controproposta').click(); time.sleep(1.2)
     s1.screenshot(path=S + '07-startup-counter.png', full_page=True)
     # facilitator opens envelope A (startup only)
@@ -88,9 +90,20 @@ with sync_playwright() as p:
     nxt(); time.sleep(0.5)  # sign phase
     fac.wait_for_selector('.scoreform'); time.sleep(0.5)
     print('fac table chips (expect 1):', fac.locator('.tchip').count())
+    extra_ok = fac.locator('.extra-field textarea').input_value().startswith('Roberto Galli')
+    fac.locator('.side-score.startup .seg button', has_text='+5').click()
     fac.screenshot(path=S + '11-fac-score.png', full_page=True)
+    sf = fac.locator('.scoreform').inner_text()
+    no_split = fac.locator('.sf-split').count() == 0 and 'ZOPA' not in sf and 'sweet spot' not in sf
     fac.get_by_role('button', name='Salva e mostra il punteggio').click(); time.sleep(2.6)
     s1.screenshot(path=S + '12-score-reveal.png')
+    reveal = s1.locator('.score-reveal').inner_text()
+    checks = [(extra_ok, 'the additional terms signed in the app reach the score form'),
+              (no_split, 'the score form shows no per-lever split, ZOPA or sweet-spot tag'),
+              ('/ 105' in reveal and 'Valore conquistato' not in reveal, 'the score popup shows only the total, out of 105')]
+    for c, msg in checks:
+        print(('ok  ' if c else 'FAIL ') + msg)
+        if not c: errs.append('CHECK ' + msg)
     s1.get_by_role('button', name='Vai alla classifica').click(); time.sleep(0.6)
     s1.screenshot(path=S + '13-leaderboard.png', full_page=True)
     scr = page('screen')

@@ -2,9 +2,22 @@ export const ROUND_PHASES = ['brief', 'negotiate', 'sign', 'debrief'];
 export const DEFAULT_MINUTES = { brief: 7, negotiate: 15, sign: 3, debrief: 5, exit: 20 };
 
 export const PHASE_LABEL = {
-  lobby: ['Sala d\'attesa', 'Lobby'], brief: ['Lettura', 'Read and plan'], negotiate: ['Trattativa', 'Negotiate'],
-  sign: ['Firma e voto', 'Sign and vote'], debrief: ['Debrief', 'Debrief'], exit: ['L\'exit', 'The exit'], ended: ['Partita finita', 'Game over'],
+  lobby: ['Sala d\'attesa', 'Lobby'], brief: ['Lettura e piano', 'Read and plan'], negotiate: ['Trattativa', 'Negotiate'],
+  sign: ['Firma e punteggio', 'Sign and score'], debrief: ['Debrief', 'Debrief'], exit: ['L\'exit', 'The exit'], ended: ['Partita finita', 'Game over'],
 };
+
+// The brief is one phase on the clock, shown as the handout's two steps: Read (4 of 7 minutes), then Plan (3 of 7).
+export const PLAN_SHARE = 3 / 7;
+export function briefStep(g, leftSeconds) {
+  if (g.phase !== 'brief' || leftSeconds == null) return null;
+  const total = (g.settings?.minutes?.brief ?? DEFAULT_MINUTES.brief) * 60;
+  return leftSeconds <= total * PLAN_SHARE ? 'plan' : 'read';
+}
+export const BRIEF_STEP = { read: ['Lettura', 'Read'], plan: ['Piano', 'Plan'] };
+
+// Paper games (the default, as in the player handout): squads negotiate at the table and sign the signing sheet;
+// phones only show the Journey, Learn and the leaderboard, and the room facilitator enters terms, votes and scores.
+export const isPaper = g => g?.settings?.paper !== false;
 
 // The exit is the end of the three-round story: shorter games end at their last debrief.
 export const hasExit = nRounds => nRounds >= 3;

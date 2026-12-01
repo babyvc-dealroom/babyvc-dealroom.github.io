@@ -40,7 +40,7 @@ export function PrivateCard({ row, side }) {
       </header>
       <p className="objectives"><b>{L('Obiettivi', 'Objectives')}</b> <A text={c.objectives} /></p>
       <table className="tbl">
-        <thead><tr><th>{L('Leva', 'Lever')}</th><th>{L('Il tuo obiettivo', 'Your target')}</th><th>{L('Il tuo walk-away', 'Your walk-away')}</th></tr></thead>
+        <thead><tr><th>{L('Leva', 'Lever')}</th><th>{L('Il tuo obiettivo', 'Your target')}</th><th>{L('Il tuo walk-away (vale per i punti)', 'Your walk-away (counts for points)')}</th></tr></thead>
         <tbody>{c.levers.map(([l, t, w], i) => <tr key={i}><td><b>{i + 1}. {l}</b></td><td><A text={t} /></td><td className="walk"><A text={w} /></td></tr>)}</tbody>
       </table>
       <dl className="kv">

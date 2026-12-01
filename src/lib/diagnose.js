@@ -39,7 +39,7 @@ export function diagnoseGame(x, now, { forGm = false } = {}) {
   const teamOf = id => x.teams.find(t => t.id === id);
   for (const m of x.members) {
     const t = teamOf(m.team_id);
-    const where = m.role === 'admin' ? '' : m.role === 'facilitator' ? `Facilitator · ${(m.tables || []).join(', ')}` : t ? `${t.name} · T${t.table_no}` : '';
+    const where = m.role === 'admin' ? '' : m.role === 'facilitator' ? `Facilitator · ${(m.tables || []).join(', ')}` : m.role === 'viewer' ? 'Journey' : t ? `${t.name} · T${t.table_no}` : '';
     for (const k of deviceIssues(m, now)) {
       if (k === 'hidden' && !timed(g)) continue;
       if (m.role === 'admin' && k === 'offline') { if (!forGm) add('gm_offline', 'critical', { user: m.user_id, who: who(m), where }); continue; }
@@ -51,7 +51,8 @@ export function diagnoseGame(x, now, { forGm = false } = {}) {
   if (x.fails10 >= 10) add('pin_guessing', x.fails10 >= 30 ? 'critical' : 'warn', { count: x.fails10 });
   if (x.blocked > 0) add('blocked', 'warn', { count: x.blocked });
   if (timed(g) && !g.joins_locked) add('joins_open', 'info');
-  if (timed(g)) for (const t of x.teams) {
+  // Paper games: squads sign on paper and phones only watch, so an empty squad is normal.
+  if (timed(g) && g.settings?.paper === false) for (const t of x.teams) {
     const n = x.members.filter(m => m.team_id === t.id).length;
     if (n === 0) add('empty_squad', 'warn', { table: t.id, where: `${t.name} · T${t.table_no}` });
     else if (n > 6) add('crowded_squad', 'info', { table: t.id, where: `${t.name} · T${t.table_no}`, count: n });

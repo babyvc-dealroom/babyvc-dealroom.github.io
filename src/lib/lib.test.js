@@ -20,7 +20,7 @@ const NOW = Date.parse('2026-11-18T18:00:00Z');
 const ago = s => new Date(NOW - s * 1000).toISOString();
 const ok = { on: true, rt: 'SUBSCRIBED', fails: 0, lat: 100, skew: 0, errs: 0, vis: true };
 const game = (over = {}) => ({ id: 'g1', name: 'Test', phase: 'negotiate', round: 1, n_rounds: 3, joins_locked: true, phase_ends_at: new Date(NOW + 60000).toISOString(), ...over });
-const teams = [{ id: 's1', table_no: 1, role: 'startup', name: 'Volt' }, { id: 'i1', table_no: 1, role: 'investor', name: 'Lumen' }];
+const teams = [{ id: 's1', table_no: 1, role: 'startup', name: 'Volt' }, { id: 'i1', table_no: 1, role: 'investor', name: 'Brezza' }];
 const m = (id, team, client, seen = 5, role = 'player') => ({ user_id: id, name: id, role, team_id: team, last_seen: seen == null ? null : ago(seen), client });
 
 describe('diagnose', () => {
@@ -41,8 +41,11 @@ describe('diagnose', () => {
     expect(diagnoseGame(x, NOW, { forGm: true })).toEqual([]);
   });
   it('room problems: overdue phase, PIN guessing, joins open, empty squad, unscored debrief', () => {
-    const x = { game: game({ phase_ends_at: ago(300), joins_locked: false }), teams, members: [m('gm', null, ok, 5, 'admin'), m('a', 's1', ok)], results: [], fails10: 14, blocked: 1 };
+    const x = { game: game({ phase_ends_at: ago(300), joins_locked: false, settings: { paper: false } }), teams, members: [m('gm', null, ok, 5, 'admin'), m('a', 's1', ok)], results: [], fails10: 14, blocked: 1 };
     expect(diagnoseGame(x, NOW).map(i => i.kind).sort()).toEqual(['blocked', 'empty_squad', 'joins_open', 'overdue', 'pin_guessing']);
+    // In a paper game the squads sign on paper: nobody joins a squad and that is fine.
+    const paper = { ...x, game: game({ phase_ends_at: ago(300), joins_locked: false }), members: [m('gm', null, ok, 5, 'admin'), m('v', null, ok, 5, 'viewer')] };
+    expect(diagnoseGame(paper, NOW).map(i => i.kind)).not.toContain('empty_squad');
     const d = { game: game({ phase: 'debrief', phase_ends_at: null }), teams, members: [m('gm', null, ok, 5, 'admin'), m('a', 's1', ok), m('b', 'i1', ok)], results: [{ table_no: 1, round: 1, status: 'signed' }], fails10: 0, blocked: 0 };
     expect(diagnoseGame(d, NOW).map(i => i.kind)).toEqual(['unscored']);
   });

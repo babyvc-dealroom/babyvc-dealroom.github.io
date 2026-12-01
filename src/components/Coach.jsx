@@ -27,7 +27,7 @@ export function CoachProvider({ children }) {
     const t = pool[Math.floor(Math.random() * pool.length)]; used.current.add(t.en);
     show({ text: t, ctx });
   }, [on, show]);
-  const say = useCallback((text, tone) => { if (on || tone === 'warn') show({ text, tone }); }, [on, show]);
+  const say = useCallback((text, tone) => { if (on || tone === 'warn' || tone === 'ok') show({ text, tone }); }, [on, show]);   // warnings and confirmations always show
   const toggle = () => { const v = !on; setOn(v); try { localStorage.setItem('bvc-coach', v ? '1' : '0'); } catch { /* ignore */ } if (!v) setCur(null); };
   useEffect(() => () => clearTimeout(timer.current), []);
   return (

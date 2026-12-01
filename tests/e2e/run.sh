@@ -9,6 +9,7 @@ mkdir -p "${SHOTS:-/tmp/bvc-shots/}"
 trap 'kill $SRV' EXIT
 sleep 1
 OPS_PASSWORD=e2e-console-password python3 tests/e2e/game.py
+python3 tests/e2e/paper.py
 OPS_PASSWORD=e2e-console-password python3 tests/e2e/resilience.py
 python3 tests/e2e/resume.py
 OPS_PASSWORD=e2e-console-password python3 tests/e2e/accounts.py

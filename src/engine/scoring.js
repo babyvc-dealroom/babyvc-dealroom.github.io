@@ -2,7 +2,11 @@
 // they come from the confidential pack in the database and only facilitators and the game master receive them.
 import { tablePath, WALK, OPENING } from './model.js';
 
-export const SCORING = { close: { signed: 20, argued: 10, none: 0 }, trades: [10, 6, 2, 0], penalty: -10 };
+export const SCORING = { close: { signed: 20, argued: 10, none: 0 }, trades: [10, 6, 2, 0], penalty: -10, bonus: 5, max: 105 };
+
+// Judges' bonus for additional terms: +5 or -5 per side, and only when the signed deal has additional terms written down.
+export const hasExtra = row => row?.outcome === 'signed' && !!String(row?.extra || '').trim();
+export const judgeBonus = (row, s) => { if (!hasExtra(row)) return 0; const v = +(row.bonus?.[s] ?? 0) || 0; return v > 0 ? SCORING.bonus : v < 0 ? -SCORING.bonus : 0; };
 
 // card: { key, type: 'num', lo, hi, dir, band: [a, b], noBreach?, check? } or { key, type: 'opt', pts: [[startupPoints, flags], ...] }
 export function scoreLever(card, terms = {}) {
@@ -27,7 +31,7 @@ export function scoreLever(card, terms = {}) {
   return r;
 }
 
-// row: { outcome, terms, trades:{f,i}, rel:{f,i}, facts:{f,i}, breach:{f,i} }; prev: earlier results at the table
+// row: { outcome, terms, extra, bonus:{f,i}, trades:{f,i}, rel:{f,i}, facts:{f,i}, breach:{f,i} }; prev: earlier results at the table
 // cards: the round's scoring cards; refs: terms for unsigned rounds (sweet spots, for staff)
 export function scoreRound(round, row, prev = {}, cards = [], refs = OPENING) {
   const levers = cards.map(c => scoreLever(c, row.terms));
@@ -46,7 +50,8 @@ export function scoreRound(round, row, prev = {}, cards = [], refs = OPENING) {
     const trades = +(row.trades?.[s] ?? 0) || 0;
     const rel = Math.max(0, Math.min(10, +(row.rel?.[s] ?? 0) || 0));
     const pen = (+(row.facts?.[s] ?? 0) || 0) * SCORING.penalty;
-    return { close, claim, create, trades, rel, pen, breach, total: close + claim + create + trades + rel + pen };
+    const bonus = judgeBonus(row, s);
+    return { close, claim, create, trades, rel, bonus, pen, breach, total: close + claim + create + trades + rel + bonus + pen };
   };
   return { levers, f: side('f'), i: side('i'), founders, ownBreach };
 }

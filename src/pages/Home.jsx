@@ -35,11 +35,13 @@ function JoinForm({ invited, autoFocus }) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       try { localStorage.setItem('bvc-name', name); } catch { /* ignore */ }
-      const r = await api.joinGame(code, pin, name.trim());
-      nav('/g/' + r.game_id);
+      // No PIN: a player's phone in a paper game (it watches its table). With a PIN: a facilitator, or a squad in an app game.
+      const r = pin.trim() ? await api.joinGame(code, pin, name.trim()) : await api.watchGame(code, name.trim());
+      nav('/g/' + r.game_id + (r.role === 'viewer' && sp.get('t') ? '?t=' + sp.get('t') : ''));
     } catch (x) {
       const m = x.message, MSG = {
         GAME_NOT_FOUND: L('Nessuna partita con questo codice. Controlla i 6 caratteri sulla tua join card o sullo schermo della sala.', 'No game with this code. Check the 6 characters on your join card or the room screen.'),
+        ROOM_FULL: L('Troppi telefoni collegati a questa partita: condividete lo schermo con un compagno di tavolo.', 'Too many phones in this game: share a screen with a teammate.'),
         WRONG_PIN: L('PIN non valido per questa partita. Chiedi il PIN della tua squadra al game master.', 'This PIN does not match the game. Ask the game master for your squad PIN.'),
         TEAM_LOCKED: L('La partita è iniziata: non puoi cambiare squadra. Se hai sbagliato, chiedi al game master di rimuoverti da «Accessi».', 'The game has started: you cannot switch squads. If you made a mistake, ask the game master to remove you from «Access».'),
         JOINS_LOCKED: L('Gli ingressi sono chiusi perché la partita è iniziata. Alza la mano: il game master li riapre per te con un clic.', 'Joins are closed because the game has started. Raise your hand: the game master reopens them for you in one click.'),
@@ -56,18 +58,18 @@ function JoinForm({ invited, autoFocus }) {
       {invited ? <>
         <span className="jc-tag"><Icon name="mail" /> {L('Sei invitato', 'You are invited')}</span>
         <h2>{L('Partita', 'Game')} <span className="bigcode">{code}</span></h2>
-        <p className="hint">{L('Codice e PIN sono già inseriti. Manca solo il tuo nome.', 'Code and PIN are already filled in. Only your name is missing.')}</p>
+        <p className="hint">{pin ? L('Codice e PIN sono già inseriti. Manca solo il tuo nome.', 'Code and PIN are already filled in. Only your name is missing.') : L('Il codice è già inserito. Manca solo il tuo nome.', 'The code is already filled in. Only your name is missing.')}</p>
       </> : <h2>{L('Ho un codice', 'I have a code')}</h2>}
       {edit && <div className="row2">
-        <label className="field"><span>{L('Codice partita', 'Game code')}</span><input className="codeinput" value={code} autoFocus={autoFocus} onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); setCode(v); if (v.length === 6) pinRef.current?.focus(); }} maxLength={6} placeholder="ABC123" autoComplete="off" required inputMode="text" /></label>
-        <label className="field"><span>PIN</span><input ref={pinRef} className="codeinput" value={pin} onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); setPin(v); if (v.length === 5) nameRef.current?.focus(); }} maxLength={5} placeholder="XY7Z9" autoComplete="off" required /></label>
+        <label className="field"><span>{L('Codice partita', 'Game code')}</span><input className="codeinput" value={code} autoFocus={autoFocus} onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); setCode(v); if (v.length === 6) nameRef.current?.focus(); }} maxLength={6} placeholder="ABC123" autoComplete="off" required inputMode="text" /></label>
+        <label className="field"><span>{L('PIN (solo facilitator)', 'PIN (facilitators only)')}</span><input ref={pinRef} className="codeinput" value={pin} onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); setPin(v); if (v.length === 5) nameRef.current?.focus(); }} maxLength={5} placeholder={L('vuoto', 'empty')} autoComplete="off" /></label>
       </div>}
       <label className="field"><span>{L('Il tuo nome', 'Your name')}</span><input ref={nameRef} value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder={L('es. Giulia', 'e.g. Giulia')} required /></label>
       {err && <p className="err" role="alert"><Icon name="alert" /> {err}</p>}
       <button className="btn primary big" disabled={busy}>{busy ? L('Entro…', 'Joining…') : L('Entra nella deal room', 'Enter the deal room')} <Icon name="send" /></button>
       <div className="jc-links">
-        {invited && !edit && <button type="button" className="linkbtn small-link" onClick={() => setEdit(true)}>{L('Modifica codice o PIN', 'Change code or PIN')}</button>}
-        <button type="button" className="small-link linkbtn" onClick={openHelp}><Icon name="coach" /> {L('Dove trovo codice e PIN?', 'Where do I find the code and PIN?')}</button>
+        {invited && !edit && <button type="button" className="linkbtn small-link" onClick={() => setEdit(true)}>{L('Modifica il codice', 'Change the code')}</button>}
+        <button type="button" className="small-link linkbtn" onClick={openHelp}><Icon name="coach" /> {L('Dove trovo il codice?', 'Where do I find the code?')}</button>
       </div>
     </form>
   );
@@ -82,6 +84,7 @@ function ResumeCard() {
   if (!g) return null;
   const who = g.role === 'admin' ? L('Sala di controllo', 'Control room')
     : g.role === 'facilitator' ? L(`Facilitator · Tavolo ${g.table}`, `Facilitator · Table ${g.table}`)
+      : g.role === 'viewer' ? (g.table ? L(`Journey e classifica · Tavolo ${g.table}`, `Journey and leaderboard · Table ${g.table}`) : L('Journey e classifica', 'Journey and leaderboard'))
       : `${g.team} · ${g.side === 'startup' ? 'founder' : L('investitori', 'investors')} · ${L('Tavolo', 'Table')} ${g.table}`;
   return (
     <motion.section className="resume" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} aria-label={L('Partita in corso', 'Game in progress')}>
@@ -112,7 +115,7 @@ const CHIPS = {
 export default function Home() {
   const { L, lx } = useLang();
   const [sp] = useSearchParams();
-  const invited = !!(sp.get('code') && sp.get('pin'));
+  const invited = !!(sp.get('code') && (sp.get('pin') || sp.get('t')));
   const playRef = useRef(null), howRef = useRef(null);
   const go = r => r.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const toJoin = () => { document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.querySelector('#join input')?.focus(), 400); };
@@ -163,7 +166,7 @@ export default function Home() {
             <li>
               <div className="how-vis vis-sheet"><TermSheet round={1} terms={{ cap: 4.2, deadEquity: 1, rights: 3 }} from="investor" fromName="Lanterna" /></div>
               <h3>{L('Negozia con term sheet veri', 'Negotiate with real term sheets')}</h3>
-              <p>{L('Tre leve per round. Mandate offerte e controproposte dal telefono, discutete a voce, firmate quando siete pronti.', 'Three levers per round. Send offers and counter-offers from your phone, talk it through, sign when ready.')}</p>
+              <p>{L('Tre leve per round. Trattate al tavolo, contate le conseguenze sul telefono con il Journey e firmate il foglio firme quando siete pronti.', 'Three levers per round. Negotiate at the table, count the consequences on your phone with the Journey and sign the signing sheet when ready.')}</p>
             </li>
             <li>
               <div className="how-vis vis-caps"><MiniCaps /></div>
@@ -185,8 +188,8 @@ export default function Home() {
         <section className="roles-sec">
           <h2>{L('Chi sei?', 'Who are you?')}</h2>
           <div className="role-cards">
-            <button type="button" className="role-card startup" onClick={toJoin}><Icon name="bulb" /><b>{L('Giocatore', 'Player')}</b><p>{L('Hai un codice partita e un PIN? Entra e trovi la tua squadra.', 'Got a game code and a PIN? Join and find your squad.')}</p><span>{L('Entra', 'Join')} <Icon name="next" /></span></button>
-            <button type="button" className="role-card fac" onClick={toJoin}><Icon name="clipboard" /><b>Facilitator</b><p>{L('Con il PIN del tuo tavolo segui la trattativa, apri le buste e dai i punteggi.', 'With your table\'s PIN you follow the deal, open envelopes and score.')}</p><span>{L('Entra con il PIN del tavolo', 'Join with the table PIN')} <Icon name="next" /></span></button>
+            <button type="button" className="role-card startup" onClick={toJoin}><Icon name="bulb" /><b>{L('Giocatore', 'Player')}</b><p>{L('Hai un codice partita? Entra, scegli il tuo tavolo e segui Journey e classifica.', 'Got a game code? Join, pick your table and follow the Journey and the leaderboard.')}</p><span>{L('Entra', 'Join')} <Icon name="next" /></span></button>
+            <button type="button" className="role-card fac" onClick={toJoin}><Icon name="clipboard" /><b>Facilitator</b><p>{L('Con il PIN del tuo tavolo vedi carte e soluzione, gestisci le buste e inserisci i punteggi dal foglio firme.', 'With your table\'s PIN you see the cards and the solution, handle the envelopes and enter the scores from the signing sheet.')}</p><span>{L('Entra con il PIN del tavolo', 'Join with the table PIN')} <Icon name="next" /></span></button>
             <Link to="/admin" className="role-card org"><Icon name="screen" /><b>{L('Organizzatore', 'Organiser')}</b><p>{L('Crea una partita in 30 secondi: round, tavoli, tempi. Codici e QR pronti da stampare.', 'Create a game in 30 seconds: rounds, tables, timing. Codes and QR cards ready to print.')}</p><span>{L('Area organizzatori', 'Organiser area')} <Icon name="next" /></span></Link>
             {REPO ? <a href={REPO} target="_blank" rel="noreferrer" className="role-card oss"><Icon name="doc" /><b>{L('Contributore', 'Contributor')}</b><p>{L('È open source: traduzioni, scenari, contenuti didattici e codice sono benvenuti.', 'It is open source: translations, scenarios, learning content and code are welcome.')}</p><span>GitHub <Icon name="next" /></span></a>
               : <div className="role-card oss"><Icon name="doc" /><b>{L('Contributore', 'Contributor')}</b><p>{L('È open source: traduzioni, scenari, contenuti didattici e codice sono benvenuti.', 'It is open source: translations, scenarios, learning content and code are welcome.')}</p><span>{L('Licenza MIT', 'MIT license')}</span></div>}

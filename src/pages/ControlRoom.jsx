@@ -15,13 +15,13 @@ import { RoomHealth, Dot } from '../components/Health.jsx';
 import { useCoach } from '../components/Coach.jsx';
 import { serverNow, errText } from '../lib/net.js';
 import { useCountdown } from '../lib/useGame.js';
-import { sessionMinutes, remainingMinutes, fmtMinutes } from '../lib/phases.js';
+import { sessionMinutes, remainingMinutes, fmtMinutes, isPaper } from '../lib/phases.js';
 
 function csv(snap) {
-  const rows = [['table', 'round', 'outcome', 'lever1', 'lever2', 'lever3', 'startup_squad', 'startup_total', 'investor_squad', 'investor_total']];
+  const rows = [['table', 'round', 'outcome', 'lever1', 'lever2', 'lever3', 'additional_terms', 'startup_squad', 'startup_judges_bonus', 'startup_total', 'investor_squad', 'investor_judges_bonus', 'investor_total']];
   for (const r of [...snap.results].sort((a, b) => a.table_no - b.table_no || a.round - b.round)) {
     const tm = role => snap.teams.find(t => t.table_no === r.table_no && t.role === role)?.name;
-    rows.push([r.table_no, r.round, r.outcome, ...LEVER_SHAPES[r.round].map(s => r.terms?.[s.key] ?? ''), tm('startup'), r.result?.f?.total ?? '', tm('investor'), r.result?.i?.total ?? '']);
+    rows.push([r.table_no, r.round, r.outcome, ...LEVER_SHAPES[r.round].map(s => r.terms?.[s.key] ?? ''), r.extra || '', tm('startup'), r.result?.f?.bonus ?? '', r.result?.f?.total ?? '', tm('investor'), r.result?.i?.bonus ?? '', r.result?.i?.total ?? '']);
   }
   // A cell starting with = + - @ would run as a formula in Excel: prefix it so it stays text.
   const cell = v => { const t = String(v); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; };
@@ -73,7 +73,10 @@ export default function ControlRoom({ snap }) {
   });
   const lock = v => run(() => api.setJoinsLocked(g.id, v));
   const addMin = m => run(async () => { const base = g.phase_ends_at ? Math.max(serverNow(), new Date(g.phase_ends_at).getTime()) : serverNow(); await api.setGame(g.id, { phase_ends_at: new Date(base + m * 60000).toISOString() }); });
-  const players = snap.members.filter(m => m.role === 'player');
+  const paper = isPaper(g);
+  const players = snap.members.filter(m => m.role === (paper ? 'viewer' : 'player'));
+  const rename = (t, v) => { const name = v.trim(); if (!name || name === t.name) return; run(async () => { await api.renameTeam(t.id, name); coach.say(L(`Nome salvato: ${name} (tavolo ${t.table_no}).`, `Name saved: ${name} (table ${t.table_no}).`), 'ok'); }); };
+  const watchLink = `${location.origin}${location.pathname}#/join?code=${g.code}`;
   const facs = snap.members.filter(m => m.role === 'facilitator');
   const link = pin => `${location.origin}${location.pathname}#/join?code=${g.code}&pin=${pin}`;
 
@@ -82,7 +85,7 @@ export default function ControlRoom({ snap }) {
       <div className="ctrl-head">
         <div>
           <h1>{g.name}</h1>
-          <p className="hint">{L('Codice partita', 'Game code')} <b className="bigcode">{g.code}</b> {g.n_tables} {L('tavoli', 'tables')}, {g.n_rounds} round, {players.length} {L('giocatori', 'players')}, {facs.length} facilitator</p>
+          <p className="hint">{L('Codice partita', 'Game code')} <b className="bigcode">{g.code}</b> {g.n_tables} {L('tavoli', 'tables')}, {g.n_rounds} round, {players.length} {paper ? L('telefoni', 'phones') : L('giocatori', 'players')}, {facs.length} facilitator, {paper ? L('firma su carta', 'paper signing') : L('firma nell\'app', 'app signing')}</p>
         </div>
         <SessionClock g={g} />
         <div className="ctrl-actions">
@@ -104,10 +107,11 @@ export default function ControlRoom({ snap }) {
       </ol>
       <div className="ctrl-bar">
         {nx && <motion.button type="button" className={'btn primary big' + (due ? ' due' : '')} onClick={() => go(nx)} whileTap={{ scale: 0.96 }}><Icon name="next" /> {L('Avanti', 'Next')}: {nx.phase === 'brief' ? lx(ROUNDS[nx.round].name) + ', ' : ''}{L(...PHASE_LABEL[nx.phase])}</motion.button>}
+        {nx?.phase === 'exit' && <ConfirmButton className="btn" armedLabel={L('Chiudere senza exit?', 'Close without the exit?')} onConfirm={() => go({ round: g.round, phase: 'ended' })}><Icon name="flag" /> {L('Chiudi senza exit', 'Close without the exit')}</ConfirmButton>}
         {g.phase_ends_at && <><button type="button" className="btn" onClick={() => addMin(1)}>+1 min</button><button type="button" className="btn" onClick={() => addMin(-1)}>-1 min</button></>}
         <button type="button" className={'btn lockbtn' + (g.joins_locked ? ' on' : '')} aria-pressed={!!g.joins_locked} onClick={() => lock(!g.joins_locked)} title={g.joins_locked ? L('Nessun dispositivo nuovo può entrare. Clic per riaprire.', 'No new device can join. Click to reopen.') : L('Chiunque abbia un PIN può entrare. Clic per chiudere.', 'Anyone with a PIN can join. Click to lock.')}>
           <Icon name={g.joins_locked ? 'lock' : 'unlock'} /> {g.joins_locked ? L('Ingressi chiusi', 'Joins locked') : L('Ingressi aperti', 'Joins open')}</button>
-        {['negotiate', 'sign'].includes(g.phase) && ['A', 'B'].map(k => <ConfirmButton key={k} armedLabel={L(`Apri la busta ${k} a tutti i tavoli`, `Open Envelope ${k} at every table`)} onConfirm={() => api.openEnvelope(g.id, null, k)}><Icon name="mail" /> {L('Busta', 'Envelope')} {k} {L('a tutti', 'to all')}</ConfirmButton>)}
+        {!paper && ['negotiate', 'sign'].includes(g.phase) && ['A', 'B'].map(k => <ConfirmButton key={k} armedLabel={L(`Apri la busta ${k} a tutti i tavoli`, `Open Envelope ${k} at every table`)} onConfirm={() => api.openEnvelope(g.id, null, k)}><Icon name="mail" /> {L('Busta', 'Envelope')} {k} {L('a tutti', 'to all')}</ConfirmButton>)}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
 
@@ -124,15 +128,15 @@ export default function ControlRoom({ snap }) {
             return (
               <motion.div layout key={t} className={'room-table ' + st}>
                 <div className="rt-h"><b>{L('Tavolo', 'Table')} {t}</b><span className={'pill ' + st}>{L(...STATUS[st])}</span></div>
-                {['startup', 'investor'].map(r => { const tm = ts.find(x => x.role === r); const ms = snap.members.filter(m => m.team_id === tm?.id); return <div key={r} className={'rt-team ' + r}><Icon name={r === 'startup' ? 'bulb' : 'briefcase'} /><span>{tm?.name}</span><small>{ms.length ? ms.map(m => <span key={m.user_id} className="who"><Dot m={m} presence={snap.presence?.[m.user_id]} />{m.name}</span>) : L('nessuno ancora', 'nobody yet')}</small></div>; })}
-                <div className="rt-foot"><Icon name="doc" /> {n} {L('offerte', 'offers')}<span className="rt-dots">{Array.from({ length: g.n_rounds }, (_, i) => { const r = snap.results.find(x => x.table_no === t && x.round === i + 1); return <i key={i} className={r?.status || ''} style={{ '--rc': ROUNDS[i + 1].color }} />; })}</span></div>
+                {['startup', 'investor'].map(r => { const tm = ts.find(x => x.role === r); const ms = snap.members.filter(m => m.team_id === tm?.id); return <div key={r} className={'rt-team ' + r}><Icon name={r === 'startup' ? 'bulb' : 'briefcase'} /><span>{tm?.name}</span>{!paper && <small>{ms.length ? ms.map(m => <span key={m.user_id} className="who"><Dot m={m} presence={snap.presence?.[m.user_id]} />{m.name}</span>) : L('nessuno ancora', 'nobody yet')}</small>}</div>; })}
+                <div className="rt-foot">{paper ? <><Icon name="clipboard" /> {facs.filter(m => (m.tables || []).includes(t)).map(m => m.name).join(', ') || L('nessun facilitator', 'no facilitator')}</> : <><Icon name="doc" /> {n} {L('offerte', 'offers')}</>}<span className="rt-dots">{Array.from({ length: g.n_rounds }, (_, i) => { const r = snap.results.find(x => x.table_no === t && x.round === i + 1); return <i key={i} className={r?.status || ''} style={{ '--rc': ROUNDS[i + 1].color }} />; })}</span></div>
               </motion.div>
             );
           })}
         </div>
       )}
       {tab === 'score' && <Facilitate snap={snap} />}
-      {tab === 'board' && <Leaderboard snap={snap} />}
+      {tab === 'board' && <Leaderboard snap={snap} overall />}
       {tab === 'learn' && <LearnHub round={g.n_rounds} nRounds={g.n_rounds} />}
       {tab === 'access' && (
         <div className="access">
@@ -149,14 +153,19 @@ export default function ControlRoom({ snap }) {
               ))}</tbody>
             </table>
           </div>
+          {paper && <div className="panel">
+            <h3><Icon name="users" /> {L('Giocatori: solo il codice partita', 'Players: the game code alone')}</h3>
+            <p className="hint">{L(`I giocatori entrano con il codice ${g.code}, lasciano vuoto il PIN e scelgono il loro tavolo. Il telefono mostra Journey, Impara e la classifica; si tratta e si firma su carta.`, `Players join with the code ${g.code}, leave the PIN empty and pick their table. The phone shows the Journey, Learn and the leaderboard; negotiating and signing happen on paper.`)}</p>
+            <button type="button" className="btn ghost" onClick={() => { navigator.clipboard?.writeText(watchLink); coach.say(L('Link copiato.', 'Link copied.'), 'ok'); }}>{L('Copia il link per i giocatori', 'Copy the players\' link')}</button>
+          </div>}
           <table className="tbl">
-            <thead><tr><th>{L('Tavolo', 'Table')}</th><th>{L('Squadra', 'Squad')}</th><th>PIN</th><th>{L('Membri', 'Members')}</th><th /></tr></thead>
+            <thead><tr><th>{L('Tavolo', 'Table')}</th><th>{L('Squadra', 'Squad')}</th>{!paper && <><th>PIN</th><th>{L('Membri', 'Members')}</th><th /></>}</tr></thead>
             <tbody>{[...snap.teams].sort((a, b) => a.table_no - b.table_no || (a.role > b.role ? -1 : 1)).map(t => (
               <tr key={t.id}><td>{t.table_no}</td>
-                <td><input className="inline" defaultValue={t.name} onBlur={e => e.target.value.trim() && e.target.value !== t.name && api.renameTeam(t.id, e.target.value.trim())} aria-label={L('Nome squadra', 'Squad name')} /> <small className={'side ' + t.role}>{t.role}</small></td>
-                <td><b className="pin">{snap.pins?.[t.id]}</b></td>
+                <td><input className="inline" defaultValue={t.name} maxLength={32} onBlur={e => rename(t, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} aria-label={L('Nome squadra', 'Squad name')} /> <small className={'side ' + t.role}>{t.role}</small></td>
+                {!paper && <><td><b className="pin">{snap.pins?.[t.id]}</b></td>
                 <td>{snap.members.filter(m => m.team_id === t.id).map(m => <span key={m.user_id} className="member"><Dot m={m} presence={snap.presence?.[m.user_id]} />{m.name}<ConfirmButton className="kick" title={L('Rimuovi', 'Remove')} armedLabel={L('Rimuovi?', 'Remove?')} onConfirm={() => api.kick(g.id, m.user_id)}><Icon name="x" /></ConfirmButton></span>)}</td>
-                <td><button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(link(snap.pins?.[t.id]))}>{L('Copia link', 'Copy link')}</button></td></tr>
+                <td><button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(link(snap.pins?.[t.id]))}>{L('Copia link', 'Copy link')}</button></td></>}</tr>
             ))}</tbody>
           </table>
           <ConfirmButton className="btn ghost danger" armedLabel={L('Elimina partita e dati: non si può annullare', 'Delete game and data: this cannot be undone')} onConfirm={async () => { await api.deleteGame(g.id); nav('/admin'); }}><Icon name="x" /> {L('Elimina la partita', 'Delete the game')}</ConfirmButton>

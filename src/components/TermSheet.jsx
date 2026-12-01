@@ -7,7 +7,7 @@ import { fmtTerm } from '../lib/format.js';
 const STAMP = { accepted: ['FIRMATO', 'SIGNED'], rejected: ['RIFIUTATO', 'REJECTED'], countered: ['CONTROPROPOSTA', 'COUNTERED'], withdrawn: ['RITIRATO', 'WITHDRAWN'] };
 
 // A term sheet drawn as a paper document. Used for offers in the timeline and in the signing ceremony.
-export default function TermSheet({ round, terms, from, fromName, toName, note, status, mine, time, children, signing }) {
+export default function TermSheet({ round, terms, from, fromName, toName, note, extra, status, mine, time, children, signing }) {
   const T = useLang(); const { L, lx } = T;
   const shapes = LEVER_SHAPES[round];
   return (
@@ -30,6 +30,7 @@ export default function TermSheet({ round, terms, from, fromName, toName, note, 
           </li>
         ))}
       </ol>
+      {extra && <div className="sheet-extra"><b>{L('Clausole aggiuntive', 'Additional terms')}</b><p>{extra}</p></div>}
       {note && <p className="sheet-note">«{note}»</p>}
       {signing && (
         <div className="sheet-sign">

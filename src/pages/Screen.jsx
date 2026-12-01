@@ -5,7 +5,6 @@ import { useGame, useNewItems, tableResults } from '../lib/useGame.js';
 import { useLang, LangSwitch } from '../lib/i18n.jsx';
 import { celebrate, sfx } from '../lib/fx.js';
 import { ROUNDS } from '../content/public.js';
-import { PHASE_LABEL } from '../lib/phases.js';
 import { tablePath, exitProceeds } from '../engine/model.js';
 import Timer from '../components/Timer.jsx';
 import Leaderboard from '../components/Leaderboard.jsx';
@@ -14,6 +13,8 @@ import { tableStatus, STATUS } from './Facilitate.jsx';
 import Icon from '../components/Icon.jsx';
 import { useScenario } from '../lib/useScenario.js';
 import DemoSwitcher from '../components/DemoSwitcher.jsx';
+import PhaseName from '../components/PhaseName.jsx';
+import { isPaper } from '../lib/phases.js';
 import { useWakeLock } from '../lib/useWakeLock.js';
 
 function ExitRace({ snap, refs }) {
@@ -62,7 +63,7 @@ export default function Screen() {
         <Brand />
         <div className="sc-phase">
           {!['lobby', 'exit', 'ended'].includes(g.phase) && <span className="round-chip big" style={{ '--rc': r.color }}><Icon name={r.icon} />{lx(r.name)} <small>{g.round}/{g.n_rounds}</small></span>}
-          <h1>{L(...PHASE_LABEL[g.phase])}</h1>
+          <h1><PhaseName game={g} /></h1>
         </div>
         <Timer endsAt={g.phase_ends_at} total={(g.settings?.minutes?.[g.phase] || 0) * 60} big />
         <LangSwitch />
@@ -72,7 +73,9 @@ export default function Screen() {
         <div className="sc-lobby">
           <p>{L('Entrate su', 'Join at')} <b>{location.host}</b> {L('con il codice', 'with the code')}</p>
           <div className="sc-code">{g.code.split('').map((c, i) => <motion.span key={i} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>{c}</motion.span>)}</div>
-          <p>{L('e il PIN della vostra squadra', 'and your squad PIN')}. {snap.members.filter(m => m.role === 'player').length} {L('giocatori in sala', 'players in the room')}</p>
+          {isPaper(g)
+            ? <p>{L('Lasciate vuoto il PIN e scegliete il vostro tavolo', 'Leave the PIN empty and pick your table')}. {snap.members.filter(m => m.role === 'viewer').length} {L('telefoni collegati', 'phones connected')}</p>
+            : <p>{L('e il PIN della vostra squadra', 'and your squad PIN')}. {snap.members.filter(m => m.role === 'player').length} {L('giocatori in sala', 'players in the room')}</p>}
         </div>
       ) : ['exit', 'ended'].includes(g.phase) && g.n_rounds === 3 ? (
         <div className="sc-grid"><ExitRace snap={snap} refs={sc.refs} /><Leaderboard snap={snap} autoCycle big /></div>

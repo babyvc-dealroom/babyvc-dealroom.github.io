@@ -8,10 +8,12 @@ import { useLang } from '../lib/i18n.jsx';
 import { useCoach } from '../components/Coach.jsx';
 import { ROUNDS } from '../content/public.js';
 import { PHASE_LABEL } from '../lib/phases.js';
+import PhaseName from '../components/PhaseName.jsx';
 import Shell, { Loading } from '../components/Shell.jsx';
 import Timer from '../components/Timer.jsx';
 import Icon from '../components/Icon.jsx';
 import Play from './Play.jsx';
+import Watch from './Watch.jsx';
 import { openHelp, content as helpContent } from '../components/Help.jsx';
 import Spotlight from '../components/Spotlight.jsx';
 import { sfx } from '../lib/fx.js';
@@ -78,7 +80,7 @@ export function GameBar({ game, extra }) {
       <AnimatePresence mode="wait">
         <motion.div key={game.round + game.phase} className="gb-phase" initial={{ y: -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 14, opacity: 0 }}>
           {inRound && <span className="round-chip" style={{ '--rc': r.color }}><Icon name={r.icon} />{lx(r.name)} <small>{game.round}/{game.n_rounds}</small></span>}
-          <b>{L(...PHASE_LABEL[game.phase])}</b>
+          <b><PhaseName game={game} /></b>
         </motion.div>
       </AnimatePresence>
       {extra}
@@ -105,7 +107,7 @@ export default function Game() {
     if (!snap?.game) return;
     const k = snap.game.round + snap.game.phase;
     if (last.current && last.current !== k) {
-      const staff = snap.me?.role !== 'player';
+      const staff = ['admin', 'facilitator'].includes(snap.me?.role);
       if (staff && snap.game.phase === 'brief') coach.tip('fac:brief');
       else if (!staff) setTimeout(() => coach.tip(snap.game.phase === 'brief' && Math.random() < 0.5 ? 'round:' + snap.game.round : 'phase:' + snap.game.phase), 900);
     }
@@ -113,17 +115,17 @@ export default function Game() {
   }, [snap?.game?.round, snap?.game?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   if (snap === undefined) return <Shell><Loading /></Shell>;
   if (!snap || !snap.me) return (
-    <Shell><div className="joincard narrow"><h2>{L('Non sei in questa partita', 'You are not in this game')}</h2><p>{L('Entra con il codice partita e il PIN della tua squadra.', 'Join with the game code and your squad PIN.')}</p><Link className="btn primary" to="/">{L('Vai all\'ingresso', 'Go to the entrance')}</Link></div></Shell>
+    <Shell><div className="joincard narrow"><h2>{L('Non sei in questa partita', 'You are not in this game')}</h2><p>{L('Entra con il codice partita dall\'ingresso.', 'Join with the game code from the entrance.')}</p><Link className="btn primary" to="/">{L('Vai all\'ingresso', 'Go to the entrance')}</Link></div></Shell>
   );
   const stripe = ROUNDS[snap.game.round]?.color;
   return (
     <Shell stripe={stripe} right={<GameBar game={snap.game} />} help={{ snap }}>
       <PhaseCard snap={snap} />
-      <Spotlight auto tourKey={snap.me.role === 'player' ? (snap.game.phase === 'lobby' ? 'lobby' : 'player') : snap.me.role} />
+      <Spotlight auto tourKey={snap.me.role === 'player' ? (snap.game.phase === 'lobby' ? 'lobby' : 'player') : snap.me.role === 'viewer' ? (snap.game.phase === 'lobby' ? 'viewer-lobby' : 'viewer') : snap.me.role} />
       <DemoSwitcher snap={snap} />
       <NowBar snap={snap} />
       <Suspense fallback={<Loading />}>
-        {snap.me.role === 'admin' ? <ControlRoom snap={snap} reload={reload} /> : snap.me.role === 'facilitator' ? <Facilitate snap={snap} /> : <Play key={snap.me.team_id} snap={snap} />}
+        {snap.me.role === 'admin' ? <ControlRoom snap={snap} reload={reload} /> : snap.me.role === 'facilitator' ? <Facilitate snap={snap} /> : snap.me.role === 'viewer' ? <Watch snap={snap} /> : <Play key={snap.me.team_id} snap={snap} />}
       </Suspense>
     </Shell>
   );

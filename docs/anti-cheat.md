@@ -18,6 +18,8 @@ Players are smart and curious, and some will open the browser's developer tools.
 | Relationship votes | own vote only, then the received vote as points | own tables | all |
 | PINs and organiser allow-list | **never** | **never** | PINs yes, allow-list in Supabase only |
 
+A player's phone in a paper game (role `viewer`, joined with the game code alone through `watch_game()`) gets less than a squad: no card, no envelope, no offer, no vote, and every table's results, its own included, only after the round is over; the sweet spot of a round only after it. In a paper game nobody can send an offer from a phone (`offers_send` checks `settings.paper`). The judges' bonus accepts only +5, 0 or -5 (`results_bonus_check`). See `supabase/migrations/0005_paper_viewers.sql`.
+
 All of this is implemented in `supabase/migrations/0001_init.sql`:
 
 - Confidential content sits in `scenario_secrets`, a table with row level security and **no policies**: clients cannot read it at all. It reaches people only through `my_cards()` and `open_envelope()`, which check the caller's role, squad, tables and the game phase.

@@ -10,6 +10,9 @@
 \set p5 '{"sub":"00000000-0000-0000-0000-000000000005","is_anonymous":true}'
 \set newbie '{"sub":"00000000-0000-0000-0000-00000000000d","is_anonymous":false,"email":"newbie@school.it"}'
 \set fac '{"sub":"00000000-0000-0000-0000-0000000000f1","is_anonymous":true}'
+\set v1 '{"sub":"00000000-0000-0000-0000-000000000006","is_anonymous":true}'
+\set v2 '{"sub":"00000000-0000-0000-0000-000000000007","is_anonymous":true}'
+\set p6 '{"sub":"00000000-0000-0000-0000-000000000008","is_anonymous":true}'
 
 create function t_ok(c boolean, msg text) returns void language plpgsql as $$
 begin if c is not true then raise exception 'FAIL: %', msg; end if; raise notice 'ok  %', msg; end $$;
@@ -23,7 +26,7 @@ begin
 end $$;
 create function t_as(c text) returns void language sql as $$ select set_config('request.jwt.claims', c, false) $$;
 insert into organisers values ('owner@babyvc.it');
-insert into auth.users (id) select ('00000000-0000-0000-0000-00000000000' || x)::uuid from unnest(array['1','2','3','4','5','c']) x;
+insert into auth.users (id) select ('00000000-0000-0000-0000-00000000000' || x)::uuid from unnest(array['1','2','3','4','5','6','7','8','c']) x;
 insert into auth.users (id, email, is_anonymous) values ('00000000-0000-0000-0000-00000000000a', 'owner@babyvc.it', false), ('00000000-0000-0000-0000-00000000000b', 'someone@else.it', false), ('00000000-0000-0000-0000-00000000000d', 'newbie@school.it', false);
 
 set role authenticated;
@@ -34,7 +37,7 @@ select t_fails($$select create_game('X', 2, 3, '{}')$$, 'NOT_ORGANISER', 'an ano
 select t_as(:'stranger');
 select t_fails($$select create_game('X', 2, 3, '{}')$$, 'NOT_ORGANISER', 'a signed-in stranger cannot create a game');
 select t_as(:'owner');
-select create_game('Test', 2, 3, '{}') as gid \gset
+select create_game('Test', 2, 3, '{"paper":false}') as gid \gset
 select code from games where id = :'gid' \gset
 select p.pin as s1 from team_pins p join teams t on t.id = p.team_id where t.table_no = 1 and t.role = 'startup' \gset
 select p.pin as i1 from team_pins p join teams t on t.id = p.team_id where t.table_no = 1 and t.role = 'investor' \gset
@@ -101,6 +104,38 @@ select t_as(:'fac');
 select t_fails($$select open_envelope('$$ || :'gid' || $$', 2, 'A')$$, 'NOT_YOUR_TABLE', 'the facilitator of table 1 cannot open envelopes at table 2');
 select t_fails($$select open_envelope('$$ || :'gid' || $$', null, 'A')$$, 'ADMIN_ONLY', 'only the game master opens envelopes for every table');
 
+-- ---------- paper games and viewers ----------
+select t_as(:'owner');
+select create_game('Paper', 2, 3, '{}') as pg \gset
+select code as pcode from games where id = :'pg' \gset
+select p.pin as ps1 from team_pins p join teams t on t.id = p.team_id where t.game_id = :'pg' and t.table_no = 1 and t.role = 'startup' \gset
+select t_as(:'v1');
+select t_ok(watch_game('ZZZZZZ', 'x') ->> 'error' = 'GAME_NOT_FOUND', 'a wrong code is refused to a viewer too');
+select t_ok(watch_game(:'pcode', 'Elisa') ->> 'role' = 'viewer', 'a phone joins a paper game with the code alone, as a viewer');
+select t_ok((select count(*) from my_cards(:'pg')) = 0, 'a viewer gets no card');
+select t_ok((bvc_snapshot(:'pg') -> 'pins') = '{}' and (bvc_snapshot(:'pg') -> 'facPins') = '{}', 'a viewer gets no PIN');
+select t_as(:'p1'); select t_ok(watch_game(:'code', 'Anna') ->> 'role' = 'player', 'a player who types only the code keeps their squad');
+select t_as(:'p6'); select t_ok(join_game(:'pcode', :'ps1', 'Gio') ->> 'role' = 'player', 'a squad PIN still works in a paper game');
+select t_as(:'owner'); update games set phase = 'negotiate', joins_locked = true where id = :'pg';
+select open_envelope(:'pg', null, 'A') \g /dev/null
+select t_as(:'p6');
+select t_fails($$insert into offers (game_id, table_no, round, from_role, terms) values ('$$ || :'pg' || $$', 1, 1, 'startup', '{"cap":5,"deadEquity":2,"rights":2}')$$, 'row-level security', 'in a paper game nobody sends offers from a phone');
+select t_as(:'v1');
+select t_fails($$insert into votes (game_id, table_no, round, from_role, value) values ('$$ || :'pg' || $$', 1, 1, 'startup', 7)$$, 'row-level security', 'a viewer cannot vote');
+select t_ok((select count(*) from events) = 0, 'a viewer receives no envelope');
+select t_as(:'v2'); select t_ok(watch_game(:'pcode', 'Late') ->> 'role' = 'viewer', 'with joins locked a late phone still watches: it can read nothing secret');
+select t_as(:'owner');
+insert into results (game_id, table_no, round, outcome, terms, extra, bonus, status, result) values (:'pg', 1, 1, 'signed', '{"cap":4.3,"deadEquity":2,"rights":2}', 'Earn-out per Luca', '{"f":5,"i":-5}', 'scored', '{}');
+select t_fails($$update results set bonus = '{"f":7}' where game_id = '$$ || :'pg' || $$'$$, 'results_bonus_check', 'the judges'' bonus is +5, 0 or -5, nothing else');
+select t_as(:'v1');
+select t_ok((select count(*) from results) = 0, 'during the round a viewer sees no result, not even its own table''s');
+select t_as(:'owner'); update games set phase = 'debrief' where id = :'pg';
+select t_as(:'v1');
+select t_ok((select count(*) from results where game_id = :'pg') = 1 and (select extra from results where game_id = :'pg') = 'Earn-out per Luca', 'at the debrief a viewer sees the results, additional terms included');
+select t_ok((select string_agg(kind, ',') from my_cards(:'pg')) = 'sweet', 'after the round a viewer learns its sweet spot and nothing else');
+update results set bonus = '{"f":-5}' where game_id = :'pg';
+select t_ok((select bonus ->> 'f' from results where game_id = :'pg') = '5', 'a viewer cannot touch a result');
+
 -- ---------- heartbeat and presence ----------
 select t_as(:'p1');
 select t_ok(bvc_heartbeat(:'gid', '{"online":true,"rt":"SUBSCRIBED"}') is not null, 'the heartbeat returns the server clock');
@@ -126,8 +161,8 @@ select t_ok(ops_unlock('still wrong') = false, 'a wrong password is refused');
 select t_fails($$select ops_unlock('correct horse battery')$$, 'OPS_LOCKED', 'after 5 wrong passwords the console locks for 15 minutes, even for the right one');
 reset role; update ops_config set locked_until = null; set role authenticated;
 select t_ok(ops_unlock('correct horse battery'), 'the right password opens the console');
-select t_ok(jsonb_array_length(ops_snapshot() -> 'games') = 1, 'the console sees every game');
-select t_ok((select count(*) from jsonb_array_elements(ops_snapshot() #> '{games,0,members}') m where m ->> 'last_seen' is not null) = 1, 'the console sees which devices are alive');
+select t_ok(jsonb_array_length(ops_snapshot() -> 'games') = 2, 'the console sees every game');
+select t_ok((select count(*) from jsonb_array_elements(ops_snapshot() -> 'games') g, jsonb_array_elements(g -> 'members') m where m ->> 'last_seen' is not null) = 1, 'the console sees which devices are alive');
 select ops_action('lock_joins', :'gid') \g /dev/null
 select t_ok((select joins_locked from games where id = :'gid'), 'the console can lock joins');
 select t_as(:'p3');
@@ -175,7 +210,7 @@ update games set updated_at = now() - interval '8 days';
 alter table games enable trigger games_touch;
 update presence set last_seen = now() - interval '8 days';
 update auth.users set created_at = now() - interval '8 days';
-select t_ok((bvc_purge(7) ->> 'games')::int = 1, 'a game idle for 7 days is deleted');
+select t_ok((bvc_purge(7) ->> 'games')::int = 2, 'games idle for 7 days are deleted');
 select t_ok((select count(*) from offers) + (select count(*) from members) + (select count(*) from presence) + (select count(*) from team_pins) = 0, 'its offers, members, devices and PINs go with it');
 select t_ok((select count(*) from auth.users where is_anonymous) = 0, 'the anonymous accounts left without a game are deleted');
 select t_ok((select count(*) from auth.users where not is_anonymous) = 2, 'organiser accounts in use are kept');

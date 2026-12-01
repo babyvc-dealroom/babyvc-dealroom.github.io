@@ -1,5 +1,5 @@
 import { useLang } from '../lib/i18n.jsx';
-import { ROUNDS } from '../content/public.js';
+import { ROUNDS, optionOrder } from '../content/public.js';
 
 // One lever: slider for numbers, option chips for ladders. Shared by the offer composer, the score form and the what-if.
 export default function LeverInput({ round, shape, value, onChange, check, onCheck, compact, warn, idx }) {
@@ -20,16 +20,17 @@ export default function LeverInput({ round, shape, value, onChange, check, onChe
       </div>
     );
   }
+  const order = optionOrder(round, shape.key, txt.options.length);
   if (compact) return (
     <label className="lever compact"><span className="lever-h"><span>{lx(txt.label)}</span></span>
-      <select value={value ?? ''} onChange={e => onChange(+e.target.value)}>{txt.options.map((o, k) => <option key={k} value={k}>{lx(o)}</option>)}</select></label>
+      <select value={value ?? ''} onChange={e => onChange(+e.target.value)}>{order.map(k => <option key={k} value={k}>{lx(txt.options[k])}</option>)}</select></label>
   );
   return (
     <fieldset className={'lever' + (warn ? ' warn' : '')}>
       <legend className="lever-h"><span>{idx != null && <i className="lever-n">{idx + 1}</i>}{lx(txt.label)}</span></legend>
       <div className="chips" role="radiogroup">
-        {txt.options.map((o, k) => (
-          <button type="button" key={k} role="radio" aria-checked={+value === k && value !== '' && value != null} className="chip" onClick={() => onChange(k)}>{lx(o)}</button>
+        {order.map(k => (
+          <button type="button" key={k} role="radio" aria-checked={+value === k && value !== '' && value != null} className="chip" onClick={() => onChange(k)}>{lx(txt.options[k])}</button>
         ))}
       </div>
       <div className="lever-scale"><span>{L('Apertura', 'Opening')}: {lx(txt.opening)}</span></div>

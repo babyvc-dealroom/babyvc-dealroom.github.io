@@ -12,7 +12,7 @@ export function rememberGame(snap) {
   const me = snap?.me; if (!me) return;
   const t = snap.teams.find(x => x.id === me.team_id);
   const rec = { id: snap.game.id, name: snap.game.name, role: me.role, team: t?.name || null, side: t?.role || null,
-    table: t?.table_no ?? (me.tables || [])[0] ?? null, uid: api.userId?.() || null, at: Date.now() };
+    table: t?.table_no ?? (me.tables || [])[0] ?? (() => { try { return +localStorage.getItem('bvc-watch-table-' + snap.game.id) || null; } catch { return null; } })(), uid: api.userId?.() || null, at: Date.now() };
   try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch { /* private mode: nothing to remember */ }
 }
 

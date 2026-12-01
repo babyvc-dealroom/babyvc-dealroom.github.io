@@ -6,7 +6,7 @@ import { useNewItems, tableResults } from '../lib/useGame.js';
 import { useCoach } from '../components/Coach.jsx';
 import { sfx, burst } from '../lib/fx.js';
 import { ROUNDS, STORY } from '../content/public.js';
-import { LEVER_SHAPES, OPENING, WALK, foundersAfter, tablePath, walkBreaches } from '../engine/model.js';
+import { LEVER_SHAPES, OPENING, foundersAfter, tablePath } from '../engine/model.js';
 import { sideName } from '../lib/format.js';
 import TermSheet from '../components/TermSheet.jsx';
 import LeverInput from '../components/LeverInput.jsx';
@@ -47,24 +47,24 @@ function Vote({ snap, team }) {
   );
 }
 
-function Composer({ snap, team, other, offers, results, myCard, onSent, seed, refs }) {
+function Composer({ snap, team, other, offers, results, onSent, seed, refs }) {
   const T = useLang(); const { L, pc } = T;
   const coach = useCoach();
   const g = snap.game, round = g.round, shapes = LEVER_SHAPES[round];
   const [terms, setTerms] = useState(() => ({ ...OPENING[round] }));
   const [note, setNote] = useState('');
+  const [extra, setExtra] = useState('');
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const offline = useOffline();
   useEffect(() => { if (seed) setTerms({ ...seed }); }, [seed]);
   useEffect(() => { coach.tip('offer:compose'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const breaches = walkBreaches(round, results, terms, myCard?.body?.walk, refs);
   const fNow = foundersAfter(round, results, terms, refs);
   const fEnd = round < 3 ? tablePath({ ...results, [round]: { outcome: 'signed', terms } }, refs).j.r3.founders : null;
   const send = async () => {
     setBusy(true); setErr('');
     try {
       const counter = offers.some(o => o.status === 'open' && o.from_role !== team.role), first = offers.length === 0;
-      await api.sendOffer({ game_id: g.id, table_no: team.table_no, round, from_role: team.role, terms, note: note.trim() });
+      await api.sendOffer({ game_id: g.id, table_no: team.table_no, round, from_role: team.role, terms, note: note.trim(), extra: extra.trim() });
       sfx.send(); onSent({ terms, note: note.trim(), counter, first }); setNote('');
     } catch (x) { setErr(L('Offerta non inviata. ', 'Offer not sent. ') + errText(x, L)); }
     setBusy(false);
@@ -74,19 +74,16 @@ function Composer({ snap, team, other, offers, results, myCard, onSent, seed, re
       <h3><Icon name="pen" /> {L('Scrivi il tuo term sheet', 'Write your term sheet')} <small>{L('per', 'to')} {other?.name}</small></h3>
       {shapes.map((s, i) => (
         <LeverInput key={s.key} idx={i} round={round} shape={s} value={terms[s.key]} onChange={v => setTerms(t => ({ ...t, [s.key]: v }))}
-          check={terms[s.key + 'Check']} onCheck={c => setTerms(t => ({ ...t, [s.key + 'Check']: c }))} warn={breaches.includes(s.key)} />
+          check={terms[s.key + 'Check']} onCheck={c => setTerms(t => ({ ...t, [s.key + 'Check']: c }))} />
       ))}
       <div className="impact">
-        <div className={'imp' + (WALK[round] && fNow < WALK[round] ? ' bad' : '')}><small>{L('Founder dopo questo round', 'Founders after this round')}</small><motion.b key={fNow.toFixed(4)} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>{pc(fNow)}</motion.b></div>
-        {fEnd != null && <div className={'imp' + (fEnd < WALK[3] ? ' bad' : '')} title={L('I round futuri sono calcolati alle condizioni d\'apertura degli investitori.', 'Future rounds are computed at the investors\' opening terms.')}><small>{L('…dopo il Series A, se i prossimi round chiudessero all\'apertura', '…after the Series A, if the next rounds closed at the opening')}</small><motion.b key={fEnd.toFixed(4)} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>{pc(fEnd)}</motion.b></div>}
+        <div className="imp"><small>{L('Founder dopo questo round', 'Founders after this round')}</small><motion.b key={fNow.toFixed(4)} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>{pc(fNow)}</motion.b></div>
+        {fEnd != null && <div className="imp" title={L('I round futuri sono calcolati alle condizioni d\'apertura degli investitori.', 'Future rounds are computed at the investors\' opening terms.')}><small>{L('…dopo il Series A, se i prossimi round chiudessero all\'apertura', '…after the Series A, if the next rounds closed at the opening')}</small><motion.b key={fEnd.toFixed(4)} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>{pc(fEnd)}</motion.b></div>}
       </div>
-      <AnimatePresence>{breaches.length > 0 && (
-        <motion.p className="walkwarn" initial={{ x: -8, opacity: 0 }} animate={{ x: [0, -6, 6, -3, 0], opacity: 1 }} exit={{ opacity: 0 }}>
-          <Icon name="alert" /> {breaches.includes('founders') ? L('Questa offerta porta i founder sotto il loro walk-away.', 'This offer takes the founders below their walk-away.') : L('Questa offerta supera il vostro walk-away su una leva. Firmarla azzera i vostri punti claim value.', 'This offer breaches your walk-away on a lever. Signing it zeroes your claim-value points.')}
-        </motion.p>)}
-      </AnimatePresence>
       <label className="field"><span>{L('Nota per l\'altra squadra (cosa chiedete in cambio?)', 'Note to the other squad (what do you want in return?)')}</span>
-        <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={280} rows={2} placeholder={L('es. Accettiamo il pool al 10% se il cap sale a €4,7M', 'e.g. We accept a 10% pool if the cap goes to €4.7M')} /></label>
+        <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={280} rows={2} /></label>
+      <label className="field"><span>{L('Clausole aggiuntive (facoltative: i giudici danno +5 o -5 a ogni squadra)', 'Additional terms (optional: the judges give each squad +5 or -5)')}</span>
+        <textarea value={extra} onChange={e => setExtra(e.target.value)} maxLength={280} rows={2} /></label>
       {err && <p className="err" role="alert">{err}</p>}
       {offline && <p className="err soft"><Icon name="wifiOff" /> {L('Sei offline: il term sheet resta qui, lo mandi appena torna la rete.', 'You are offline: your term sheet stays here, send it once the network is back.')}</p>}
       <button type="button" className="btn primary big send" onClick={send} disabled={busy || offline}><Icon name="send" /> {offers.some(o => o.status === 'open') ? L('Manda la controproposta', 'Send the counter-offer') : L('Manda il term sheet', 'Send the term sheet')}</button>
@@ -134,7 +131,6 @@ export default function Play({ snap }) {
   const envs = useMemo(() => snap.events.filter(e => e.kind === 'envelope' && e.table_no === team?.table_no), [snap.events, team]);
   const scored = useMemo(() => snap.events.filter(e => e.kind === 'scored' && e.table_no === team?.table_no), [snap.events, team]);
   const signedRows = useMemo(() => (snap.results || []).filter(r => r.table_no === team?.table_no && r.outcome === 'signed').map(r => ({ ...r, key: 'r' + r.round })), [snap.results, team]);
-  const myCard = sc.card(g.round, 'card_' + team?.role);
 
   const [ping, setPing] = useState(null);
   const tabRef = useRef(tab); tabRef.current = tab;
@@ -147,9 +143,9 @@ export default function Play({ snap }) {
   useNewItems(envs, useCallback(e => setEnv(e), []));
   useNewItems(signedRows, useCallback(r => {
     setDeal(r);
-    if (r.round === g.round) { award('closer'); if (!walkBreaches(r.round, tableResults(snap, team?.table_no), r.terms, sc.card(r.round, 'card_' + team?.role)?.body?.walk, sc.refs).length) award('limits'); }
-  }, [g.round, award, snap, team, sc]));
-  useNewItems(scored, useCallback(e => setScore({ round: e.round, role: team.role, s: e.payload[team.role === 'startup' ? 'f' : 'i'] }), [team]));
+    if (r.round === g.round) award('closer');
+  }, [g.round, award]));
+  useNewItems(scored, useCallback(e => setScore({ round: e.round, sides: [{ role: team.role, name: team.name, total: e.payload[team.role === 'startup' ? 'f' : 'i']?.total || 0 }] }), [team]));
 
   if (!team) return <p className="empty">{L('La tua squadra non esiste più. Chiedi al game master.', 'Your squad no longer exists. Ask the game master.')}</p>;
   const signed = results[g.round];
@@ -189,7 +185,7 @@ export default function Play({ snap }) {
         <div className="table-view">
           <section className="timeline">
             {signed ? (
-              <div className="signed-banner"><TermSheet round={g.round} terms={signed.terms} from="startup" fromName={names[0]} toName={names[1]} status={signed.outcome === 'signed' ? 'accepted' : undefined} />
+              <div className="signed-banner"><TermSheet round={g.round} terms={signed.terms} extra={signed.extra} from="startup" fromName={names[0]} toName={names[1]} status={signed.outcome === 'signed' ? 'accepted' : undefined} />
                 {signed.outcome !== 'signed' && <p className="hint">{L('Il facilitator ha registrato: nessun accordo.', 'The facilitator recorded: no deal.')}</p>}</div>
             ) : !live(g.phase) ? (
               <div className="empty big"><Icon name="clock" size={36} /><p>{g.phase === 'brief' ? L('Leggete le carte: la trattativa si apre tra poco.', 'Read your cards: the negotiation opens shortly.') : L('Round chiuso senza firma.', 'Round closed without a signature.')}</p></div>
@@ -203,7 +199,7 @@ export default function Play({ snap }) {
                     const mine = o.from_role === team.role;
                     return (
                       <motion.li key={o.id} layout initial={mine ? { y: 80, opacity: 0, rotate: 3 } : { y: -120, opacity: 0, rotate: -8, scale: 1.05 }} animate={{ y: 0, opacity: 1, rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 20 }}>
-                        <TermSheet round={o.round} terms={o.terms} from={o.from_role} mine={mine} fromName={mine ? team.name : other?.name} note={o.note} status={o.status === 'open' ? null : o.status} time={o.created_at}>
+                        <TermSheet round={o.round} terms={o.terms} from={o.from_role} mine={mine} fromName={mine ? team.name : other?.name} note={o.note} extra={o.extra} status={o.status === 'open' ? null : o.status} time={o.created_at}>
                           {o.status === 'open' && live(g.phase) && (
                             <div className="sheet-actions">
                               {mine ? <button type="button" className="btn ghost" onClick={() => reject(o)}><Icon name="x" /> {L('Ritira', 'Withdraw')}</button> : <>
@@ -221,7 +217,7 @@ export default function Play({ snap }) {
             )}
           </section>
           <aside className="side-col">
-            {live(g.phase) && !signed && <Composer snap={snap} team={team} other={other} offers={offers} results={results} myCard={myCard} seed={seed} refs={sc.refs} onSent={o => { setFlying(o.terms); setTimeout(() => setFlying(null), 900); if (o.first) award('anchor'); if (o.note) award('note'); if (o.counter) award('counter'); }} />}
+            {live(g.phase) && !signed && <Composer snap={snap} team={team} other={other} offers={offers} results={results} seed={seed} refs={sc.refs} onSent={o => { setFlying(o.terms); setTimeout(() => setFlying(null), 900); if (o.first) award('anchor'); if (o.note) award('note'); if (o.counter) award('counter'); }} />}
             {openMine && !signed && <p className="hint waiting-their"><span className="spark" /> {L('Il vostro term sheet è sul tavolo. Aspettate la risposta…', 'Your term sheet is on the table. Waiting for the answer…')}</p>}
             {(['sign', 'debrief'].includes(g.phase)) && <Vote snap={snap} team={team} />}
           </aside>
@@ -249,12 +245,10 @@ export default function Play({ snap }) {
 
       <Overlay open={!!confirm} onClose={() => setConfirm(null)} label={L('Conferma firma', 'Confirm signature')}>
         {confirm && (() => {
-          const br = walkBreaches(g.round, results, confirm.terms, myCard?.body?.walk, sc.refs);
           return (
             <div className="confirm">
               <h2>{L('Firmate questo term sheet?', 'Sign this term sheet?')}</h2>
-              <TermSheet round={g.round} terms={confirm.terms} from={confirm.from_role} fromName={other?.name} note={confirm.note} />
-              {br.length > 0 && <p className="walkwarn"><Icon name="alert" /> {L('Attenzione: supera il vostro walk-away. Firmando perdete i punti claim value di questo round.', 'Careful: it breaches your walk-away. Signing loses your claim-value points for this round.')}</p>}
+              <TermSheet round={g.round} terms={confirm.terms} from={confirm.from_role} fromName={other?.name} note={confirm.note} extra={confirm.extra} />
               <p className="hint">{L('Quello che firmate resta firmato: il prossimo round parte da qui.', 'What you sign stays signed: the next round starts from here.')}</p>
               <div className="row"><button type="button" className="btn ghost" onClick={() => setConfirm(null)}>{L('Non ancora', 'Not yet')}</button><button type="button" className="btn sign big" onClick={() => accept(confirm)}><Icon name="pen" /> {L('Firma il deal', 'Sign the deal')}</button></div>
             </div>
@@ -263,7 +257,7 @@ export default function Play({ snap }) {
       </Overlay>
       <EnvelopeOverlay env={env} onClose={() => setEnv(null)} />
       <ConceptOverlay round={concept} onClose={() => setConcept(null)} onMore={() => { setConcept(null); setTab('learn'); }} />
-      <QuizOverlay round={quiz} onClose={() => setQuiz(null)} onPerfect={() => award('quiz')} />
+      <QuizOverlay round={score ? null : quiz} onClose={() => setQuiz(null)} onPerfect={() => award('quiz')} />
       <BadgeToast />
       <AnimatePresence>{ping && (
         <motion.div className={'ping ' + ping.from_role} role="status" initial={{ x: 120, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}>

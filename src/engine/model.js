@@ -6,7 +6,7 @@
 export const CASE = {
   start: { Andrea: 0.45, Chiara: 0.45, Luca: 0.10, ESOP: 0 },
   r1: { amount: 0.6, angels: 0.25, lanterna: 0.35 },
-  r2: { amount: 3.0, lumen: 1.8, clubMax: 1.2, clubMin: 0.8 },
+  r2: { amount: 3.0, brezza: 1.8, clubMax: 1.2, clubMin: 0.8 },
   r3: { amount: 15, verdis: 9, nova: 6, esopPost: 0.12 },
   deadEquity: [[0, 0.10], [0.02, 0.10], [0.03, 0.07], [0.05, 0.05], [0.10, 0]],
   proRata: [{ mult: 2 }, { mult: 2 }, { mult: 1 }, { mult: 1, capM: 0.15 }, { mult: 0 }],
@@ -49,7 +49,7 @@ export function round2(r1, o) {
   const t = {
     Andrea: others * r1.pre.Andrea / base, Chiara: others * r1.pre.Chiara / base, Luca: others * r1.pre.Luca / base, ESOP: pool,
     Angels: safe * CASE.r1.angels / CASE.r1.amount, Lanterna: safe * CASE.r1.lanterna / CASE.r1.amount + pr / post,
-    Lumen: CASE.r2.lumen / post, Club: club / post,
+    Brezza: CASE.r2.brezza / post, Club: club / post,
   };
   const sum = Object.values(t).reduce((a, b) => a + b, 0);
   return { P, post, pool, proRataM: pr, clubM: club, clubShort: club < CASE.r2.clubMin - 1e-9,
@@ -120,12 +120,12 @@ export function exitProceeds(j, E) {
   const t = j.r3.table, hair = j.r3.mna === 0 ? ROFR_HAIRCUT : 0, eq = E * (1 - hair);
   const w = waterfall(eq, [
     { name: 'founders', pct: t.Andrea + t.Chiara, type: 'common' }, { name: 'luca', pct: t.Luca, type: 'common' }, { name: 'esop', pct: t.ESOP, type: 'common' },
-    { name: 'seed', pct: t.Angels + t.Lanterna + t.Lumen + t.Club, type: 'np', pref: CASE.r1.amount + CASE.r2.amount },
+    { name: 'seed', pct: t.Angels + t.Lanterna + t.Brezza + t.Club, type: 'np', pref: CASE.r1.amount + CASE.r2.amount },
     { name: 'seriesA', pct: t.Verdis + t.Nova, type: 'np', pref: CASE.r3.amount }]);
   return { ...w, haircut: hair, equity: eq };
 }
 
-export const HOLDERS = ['Andrea', 'Chiara', 'Luca', 'ESOP', 'Angels', 'Lanterna', 'Lumen', 'Club', 'Verdis', 'Nova'];
+export const HOLDERS = ['Andrea', 'Chiara', 'Luca', 'ESOP', 'Angels', 'Lanterna', 'Brezza', 'Club', 'Verdis', 'Nova'];
 
 
 // Checks an offer against a squad's own walk-aways (from its private card). Returns the lever keys breached.

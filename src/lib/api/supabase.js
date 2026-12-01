@@ -60,6 +60,13 @@ export const api = {
     if (data?.error) throw new Error(data.error);   // GAME_NOT_FOUND | WRONG_PIN | TEAM_LOCKED | JOINS_LOCKED | TOO_MANY_ATTEMPTS
     return data;
   },
+  // Paper games: a phone joins with the game code alone and only watches (Journey, Learn, leaderboard).
+  async watchGame(code, name) {
+    await api.ensureUser();
+    const data = ok(await sb.rpc('watch_game', { p_code: code, p_name: name }));
+    if (data?.error) throw new Error(data.error);   // GAME_NOT_FOUND | TOO_MANY_ATTEMPTS | ROOM_FULL
+    return data;
+  },
   // One round trip; row level security decides what each person gets (PINs and devices: game master only).
   async snapshot(gameId) {
     const u = await uid(); if (!u) return null;
@@ -78,7 +85,7 @@ export const api = {
   },
   async myCards(gameId) { return ok(await sb.rpc('my_cards', { p_game: gameId })); },
   async setGame(gameId, patch) { ok(await sb.from('games').update(patch).eq('id', gameId)); },
-  async sendOffer(o) { ok(await sb.from('offers').insert({ game_id: o.game_id, table_no: o.table_no, round: o.round, from_role: o.from_role, terms: o.terms, note: o.note || null })); },
+  async sendOffer(o) { ok(await sb.from('offers').insert({ game_id: o.game_id, table_no: o.table_no, round: o.round, from_role: o.from_role, terms: o.terms, note: o.note || null, extra: o.extra || null })); },
   async acceptOffer(id) { ok(await sb.rpc('accept_offer', { p_offer: id })); },
   async rejectOffer(id) { ok(await sb.rpc('reject_offer', { p_offer: id })); },
   async vote(v) { ok(await sb.from('votes').upsert(v)); },

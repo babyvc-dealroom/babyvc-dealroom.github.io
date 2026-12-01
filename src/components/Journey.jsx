@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useLang } from '../lib/i18n.jsx';
-import { tablePath, journey, exitProceeds, CASE, HOLDERS, WALK, LEVER_SHAPES } from '../engine/model.js';
+import { tablePath, journey, exitProceeds, CASE, HOLDERS, LEVER_SHAPES } from '../engine/model.js';
 import { ROUNDS, HOLDER_NAMES } from '../content/public.js';
 import LeverInput from './LeverInput.jsx';
 import Icon from './Icon.jsx';
@@ -25,7 +25,7 @@ export function CapBar({ t, label, color }) {
 function notes(j, n, T) {
   const { L, pc, eur, eurk } = T, { r1, r2, r3 } = j, out = [];
   out.push(['sprout', '', L(`Il SAFE converte con cap ${eur(r1.cap)}: angels e Lanterna hanno il ${pc(r1.s)} prima del seed.`, `The SAFE converts at a ${eur(r1.cap)} cap: angels and Lanterna own ${pc(r1.s)} before the seed.`)]);
-  out.push(r1.pre.Luca > 0.05 ? ['alert', 'warn', L(`Luca ha ancora il ${pc(r1.pre.Luca)}: Lumen chiederà di pulire il cap table.`, `Luca still holds ${pc(r1.pre.Luca)}: Lumen will ask for a clean-up.`)] : ['check', '', L(`Dead equity sistemata: Luca al ${pc(r1.pre.Luca)}.`, `Dead equity settled: Luca at ${pc(r1.pre.Luca)}.`)]);
+  out.push(r1.pre.Luca > 0.05 ? ['alert', 'warn', L(`Luca ha ancora il ${pc(r1.pre.Luca)}: Brezza chiederà di pulire il cap table.`, `Luca still holds ${pc(r1.pre.Luca)}: Brezza will ask for a clean-up.`)] : ['check', '', L(`Dead equity sistemata: Luca al ${pc(r1.pre.Luca)}.`, `Dead equity settled: Luca at ${pc(r1.pre.Luca)}.`)]);
   if (n >= 2) {
     out.push([r2.clubShort ? 'alert' : 'users', r2.clubShort ? 'warn' : '', L(`Il pro-rata di Lanterna prende ${eurk(r2.proRataM)} del seed e lascia ${eurk(r2.clubM)} al Club${r2.clubShort ? ': sotto il minimo di €800k' : ''}.`, `Lanterna's pro-rata takes ${eurk(r2.proRataM)} of the seed, leaving ${eurk(r2.clubM)} to the Club${r2.clubShort ? ': below its €800k minimum' : ''}.`)]);
     const b = r2.board, inv = b.I + 1, tot = b.F + b.I + b.X + 1;
@@ -50,12 +50,11 @@ export default function Journey({ results = {}, nRounds = 3, canPlay = true, sho
     <div className="journey">
       <div className="kpis">
         {[1, 2, 3].slice(0, nRounds).map(r => {
-          const bad = WALK[r] && after[r] < WALK[r];
           return (
-            <div key={r} className={'kpi' + (bad ? ' bad' : r === nRounds ? ' hi' : '')}>
-              <div className="k"><Icon name={ROUNDS[r].icon} /> {L('Founder dopo', 'Founders after')} {lx(ROUNDS[r].name)}{WALK[r] ? ` (walk-away ${WALK[r] * 100}%)` : ''}</div>
+            <div key={r} className={'kpi' + (r === nRounds ? ' hi' : '')}>
+              <div className="k"><Icon name={ROUNDS[r].icon} /> {L('Founder dopo', 'Founders after')} {lx(ROUNDS[r].name)}</div>
               <motion.div className="v" key={after[r].toFixed(4)} initial={{ scale: 1.15 }} animate={{ scale: 1 }}>{pc(after[r])}</motion.div>
-              {!play && base.assumed[r] && <div className="kpi-note">{revealed[r] ? L('non firmato: sweet spot del round', 'not signed: the round\'s sweet spot') : L('proiezione: condizioni d\'apertura degli investitori', 'projection: the investors\' opening terms')}</div>}
+              {!play && base.assumed[r] && <div className="kpi-note">{revealed[r] ? L('non firmato: termini da cui riparte il round successivo', 'not signed: the terms the next round starts from') : L('proiezione: condizioni d\'apertura degli investitori', 'projection: the investors\' opening terms')}</div>}
             </div>
           );
         })}
@@ -91,7 +90,7 @@ export default function Journey({ results = {}, nRounds = 3, canPlay = true, sho
           <label className="field"><span>{L('Valore dell\'equity all\'exit', 'Exit equity value')} <output>{eur(exitV, 0)}</output></span>
             <input type="range" min="30" max="400" step="5" value={exitV} onChange={e => setExitV(+e.target.value)} style={{ '--p': ((exitV - 30) / 370) * 100 + '%', '--rc': 'var(--lime)' }} /></label>
           <div className="exit-rows">
-            {[['founders', L('Founder (Andrea + Chiara)', 'Founders (Andrea + Chiara)'), 'Andrea'], ['luca', 'Luca', 'Luca'], ['esop', 'ESOP', 'ESOP'], ['seed', L('Investitori seed (SAFE incluso)', 'Seed investors (incl. SAFE)'), 'Lumen'], ['seriesA', 'Series A', 'Verdis']].map(([k, n, h]) => (
+            {[['founders', L('Founder (Andrea + Chiara)', 'Founders (Andrea + Chiara)'), 'Andrea'], ['luca', 'Luca', 'Luca'], ['esop', 'ESOP', 'ESOP'], ['seed', L('Investitori seed (SAFE incluso)', 'Seed investors (incl. SAFE)'), 'Brezza'], ['seriesA', 'Series A', 'Verdis']].map(([k, n, h]) => (
               <div key={k} className="exit-row"><span>{n}</span><div className="exit-track"><motion.i style={{ background: `var(--h-${h})` }} animate={{ width: (w[k] / exitV) * 100 + '%' }} /></div><b>{eur(w[k])}</b></div>
             ))}
           </div>

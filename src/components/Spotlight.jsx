@@ -18,17 +18,28 @@ export const TOURS = {
     ['.tabs [data-tab="learn"]', L2('Impara: concetti, strategie e glossario. Le parole sottolineate si spiegano con un clic.', 'Learn: concepts, strategies and glossary. Underlined words explain themselves with a click.')],
     ['.help-btn', L2('Dubbi? Il punto di domanda apre le istruzioni per il vostro ruolo.', 'Unsure? The question mark opens the instructions for your role.')],
   ],
+  'viewer-lobby': [
+    ['.table-pick', L2('Scegliete il vostro tavolo: il telefono mostra il suo Journey. Potete cambiarlo quando volete.', 'Pick your table: the phone shows its Journey. You can change it any time.')],
+    ['.help-btn', L2('Il punto di domanda vi dice sempre cosa fare adesso, con parole semplici.', 'The question mark always tells you what to do now, in plain words.')],
+  ],
+  viewer: [
+    ['.nowbar', L2('Qui leggete sempre cosa fare in questa fase.', 'Here you always read what to do in this phase.')],
+    ['.tabs [data-tab="journey"]', L2('Journey: il cap table round per round, cosa si porta dietro e quanto vale l\'exit in euro. Nel gioco libero provate i termini prima di proporli.', 'Journey: the cap table round by round, what carries over and what an exit is worth in euros. In free play you test terms before proposing them.')],
+    ['.tabs [data-tab="board"]', L2('Classifica: le due leghe, aggiornate dopo ogni round.', 'Leaderboard: the two leagues, updated after every round.')],
+    ['.watch-note', L2('Trattate e firmate al tavolo, sul foglio firme: i punteggi li inserisce il facilitator.', 'You negotiate and sign at the table, on the signing sheet: the facilitator enters the scores.')],
+  ],
   facilitator: [
     ['.nowbar', L2('Qui leggi cosa fare in questa fase.', 'Here you read what to do in this phase.')],
     ['.table-chips', L2('I tuoi tavoli, con lo stato in tempo reale. Vedi solo quelli del tuo PIN.', 'Your tables, with live status. You only see those of your PIN.')],
     ['.env-buttons', L2('Le buste: aprile al momento giusto. Arrivano solo alla squadra destinataria.', 'Envelopes: open them at the right moment. They reach only the intended squad.')],
-    ['.scoreform', L2('Dopo la firma dai il punteggio: le leve sono già compilate.', 'After signing, score the round: the levers are prefilled.')],
+    ['.env-paper', L2('Le buste sono di carta: qui trovi quando aprirle, per chi sono e cosa dicono.', 'The envelopes are on paper: here you see when to open them, who they are for and what they say.')],
+    ['.scoreform', L2('Dopo la firma copia dal foglio firme i 3 termini, le clausole aggiuntive e i due voti, poi salva.', 'After signing, copy the 3 terms, any additional terms and the two votes from the signing sheet, then save.')],
     ['.help-btn', L2('Il punto di domanda apre le istruzioni per il facilitator.', 'The question mark opens the facilitator instructions.')],
   ],
   admin: [
     ['.ctrl-bar', L2('«Avanti» porta tutta la sala alla fase successiva e fa partire il timer.', '«Next» moves the whole room to the next phase and starts the timer.')],
     ['.stepper', L2('La mappa della partita: dove siete e cosa viene dopo.', 'The game map: where you are and what comes next.')],
-    ['.tabs [data-tab="access"]', L2('Accessi: i PIN delle squadre e un PIN facilitator per ogni tavolo.', 'Access: squad PINs and one facilitator PIN per table.')],
+    ['.tabs [data-tab="access"]', L2('Accessi: un PIN facilitator per ogni tavolo. I giocatori entrano con il solo codice partita.', 'Access: one facilitator PIN per table. Players join with the game code alone.')],
     ['.ctrl-actions', L2('Proiettore, join card con QR e CSV dei risultati.', 'Projector, QR join cards and the results CSV.')],
   ],
 };

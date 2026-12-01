@@ -123,7 +123,7 @@ export const CONCEPTS = {
   2: [
     { id: 'prepost', title: L('Pre-money, post-money e prezzo vero', 'Pre-money, post-money and the real price'), source: 'vd',
       body: L('Il nuovo investitore ottiene investimento / post-money. Ma se il pre-money «include» un pool nuovo, il prezzo che pagano davvero i founder è più basso di quello scritto.', 'The new investor gets investment / post-money. But if the pre-money «includes» a new pool, the price founders really get is lower than the headline.'),
-      example: ({ L, pc }) => L(`€1,8M di Lumen su €8M pre (post €11M) = ${pc(1.8 / 11)}; su €12M pre (post €15M) = ${pc(1.8 / 15)}.`, `Lumen's €1.8M at €8M pre (post €11M) = ${pc(1.8 / 11)}; at €12M pre (post €15M) = ${pc(1.8 / 15)}.`) },
+      example: ({ L, pc }) => L(`€1,8M di Brezza su €8M pre (post €11M) = ${pc(1.8 / 11)}; su €12M pre (post €15M) = ${pc(1.8 / 15)}.`, `Brezza's €1.8M at €8M pre (post €11M) = ${pc(1.8 / 11)}; at €12M pre (post €15M) = ${pc(1.8 / 15)}.`) },
     { id: 'shuffle', title: L('L\'option pool shuffle', 'The option pool shuffle'), source: 'index',
       body: L('Ogni punto di pool creato nel pre-money lo pagano i soci di oggi. Dimensionare il pool su un piano di assunzioni reale è il modo pulito di negoziarlo.', 'Each point of pool created in the pre-money is paid by today\'s shareholders. Sizing the pool on a real hiring plan is the clean way to negotiate it.'),
       example: ({ L, pc }) => { const a = journey({ cap: 4.0, deadEquity: 1, rights: 1 }, { pre: 10, pool: 8 }).r2.founders, b = journey({ cap: 4.0, deadEquity: 1, rights: 1 }, { pre: 10, pool: 14 }).r2.founders; return L(`Stesso pre-money di €10M: pool 8% = founder al ${pc(a)}; pool 14% = ${pc(b)}.`, `Same €10M pre-money: 8% pool = founders at ${pc(a)}; 14% pool = ${pc(b)}.`); } },
@@ -191,7 +191,6 @@ export const BADGES = {
   counter: { icon: 'sliders', title: L('Controproposta', 'Counter-offer'), text: L('Avete risposto con un\'offerta, non con un no.', 'You answered with an offer, not a no.') },
   tworounds: { icon: 'route', title: L('Due round avanti', 'Two rounds ahead'), text: L('Avete guardato il Journey durante la trattativa.', 'You checked the Journey during the negotiation.') },
   closer: { icon: 'check', title: L('Deal chiuso', 'Deal closed'), text: L('Avete firmato un accordo.', 'You signed a deal.') },
-  limits: { icon: 'key', title: L('Dentro i limiti', 'Within limits'), text: L('Avete firmato senza superare il vostro walk-away.', 'You signed without breaching your walk-away.') },
   curious: { icon: 'bulb', title: L('Curioso', 'Curious'), text: L('Avete aperto 5 voci del glossario.', 'You opened 5 glossary entries.') },
   student: { icon: 'book', title: L('Studioso', 'Scholar'), text: L('Avete letto i concetti del round.', 'You read the round\'s concepts.') },
   quiz: { icon: 'trophy', title: L('Quiz perfetto', 'Perfect quiz'), text: L('Due risposte giuste su due.', 'Two right answers out of two.') },

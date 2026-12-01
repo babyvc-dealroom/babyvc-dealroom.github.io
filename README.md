@@ -21,8 +21,9 @@ Founders usually see their first term sheet when it matters most. Investors lear
 | Role | Joins with | Sees and does |
 |---|---|---|
 | **Game master** | A free account (name, email, password), approved by the owner in the ops console | Creates games (1-3 rounds, 1-20 tables), runs phases and timer, projector, join cards with QR, CSV export |
-| **Facilitator** | Game code + the PIN of their table | Only their tables: envelopes, live offers, both cards, the solution, the score form |
-| **Squad** (startup or investors) | Game code + squad PIN (or QR) | Their own confidential card, term sheets and counter-offers, signing, the relationship vote, Journey, Learn, leaderboard |
+| **Facilitator** | Game code + the PIN of their table | Only their tables: both cards, the solution, envelope reminders (paper) or envelope buttons (app), the score form with terms, additional terms, votes and the judges' bonus |
+| **Player's phone** (paper games, the default) | Game code only, then they pick their table (or a QR with code and table) | The table's Journey with free play, Learn, the two leagues; every table's results and score at the debrief. Squads negotiate at the table and sign the signing sheet, as in the player handout |
+| **Squad** (app games, optional) | Game code + squad PIN (or QR) | Their own confidential card, term sheets with additional terms, counter-offers, signing, the relationship vote, Journey, Learn, leaderboard |
 | **Projector** | The game master's session | Timer, table status, rotating leagues, an announcement for every signature, the exit race |
 
 The in-app instructions (book icon) show **only your role**, with a «right now» box that follows the game phase.
@@ -34,7 +35,8 @@ The in-app instructions (book icon) show **only your role**, with a «right now�
 - **Session length.** Pick 1 h, 1 h 30, 2 h or 2 h 30 and every phase adapts; the control room shows the time left and the expected end.
 - **Back in one tap.** Whoever closes the browser reopens the site and finds «Back to the game», no code or PIN. During the game the phone screen stays on.
 - **Room health.** Every device sends a heartbeat every 15 seconds: the game master sees green and red dots next to each name and a panel listing problems and how to fix them.
-- **Joins lock.** Joins close by themselves when round 1 starts; the game master reopens them in one click for a latecomer.
+- **Joins lock.** PIN joins close by themselves when round 1 starts; the game master reopens them in one click for a latecomer. A player's phone in a paper game can always join: it reads nothing secret.
+- **Scoring as in the handout.** Up to 105 points per round (close 20, claim 45, create 15, trades 10, relationship 10, judges' bonus ±5 only with additional terms), two leagues, ties to the higher relationship total. Players and facilitators see totals only; the sweet spot is never in the middle of a range or of a ladder.
 - **Ops console (`/easteregg`).** An unlinked page, behind a password checked by the database, where the owner sees every game, squad, PIN and device, problems ranked by severity with how-to-fix popups, quick actions, a failure simulator and the pre-session checklist. Set the password in the Supabase SQL editor with `select ops_set_password('…');`: it never appears in the code.
 
 ## Free, and nothing kept

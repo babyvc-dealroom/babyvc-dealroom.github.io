@@ -32,7 +32,7 @@ with sync_playwright() as p:
     adm.get_by_role('button', name='Nuova partita').click()
     adm.locator('.wizard input[type=range]').fill('2')
     ok(adm.get_by_text('si cancellano da soli dopo 7 giorni').count() == 1, 'the wizard says data is deleted after 7 days')
-    adm.get_by_role('button', name='Crea la partita').click(); adm.wait_for_selector('.control'); time.sleep(0.6); clear(adm)
+    adm.get_by_role('button', name="Nell'app, con il PIN di squadra").click(); adm.get_by_role('button', name='Crea la partita').click(); adm.wait_for_selector('.control'); time.sleep(0.6); clear(adm)
     db = json.loads(adm.evaluate("localStorage.getItem('bvc-demo-v2')"))
     g = db['games'][-1]; code = g['code']
     pin = {(t['table_no'], t['role']): db['pins'][t['id']] for t in db['teams'] if t['game_id'] == g['id']}
@@ -63,9 +63,9 @@ with sync_playwright() as p:
     g2 = page('guess'); g2.goto(URL + '#/join')
     g2.fill('input[placeholder="ABC123"]', code)
     for k in range(8):
-        g2.fill('input[placeholder="XY7Z9"]', 'ZZZZ' + str(k)); g2.fill('input[placeholder="es. Giulia"]', 'x')
+        g2.fill('input.codeinput >> nth=1', 'ZZZZ' + str(k)); g2.fill('input[placeholder="es. Giulia"]', 'x')
         g2.get_by_role('button', name='Entra nella deal room').click(); time.sleep(0.25)
-    g2.fill('input[placeholder="XY7Z9"]', pin[(1, 'startup')]); g2.get_by_role('button', name='Entra nella deal room').click(); time.sleep(0.5)
+    g2.fill('input.codeinput >> nth=1', pin[(1, 'startup')]); g2.get_by_role('button', name='Entra nella deal room').click(); time.sleep(0.5)
     ok(g2.get_by_text('Troppi PIN sbagliati').count() == 1, 'after 8 wrong PINs even the right one is refused')
 
     # --- offline on a player
@@ -166,7 +166,7 @@ with sync_playwright() as p:
     adm.get_by_role('button', name='Nuova partita').click(); time.sleep(0.3)
     adm.locator('.round-opt').first.click(); time.sleep(0.2)
     ok(adm.locator('.mins label').count() == 4, 'a one-round game asks no exit minutes')
-    adm.get_by_role('button', name='Crea la partita').click(); adm.wait_for_selector('.control'); time.sleep(0.6); clear(adm)
+    adm.get_by_role('button', name="Nell'app, con il PIN di squadra").click(); adm.get_by_role('button', name='Crea la partita').click(); adm.wait_for_selector('.control'); time.sleep(0.6); clear(adm)
     steps = adm.locator('.stepper li').all_inner_texts()
     ok(not any("exit" in x.lower() for x in steps) and len(steps) == 6, f'a one-round game has no exit step ({len(steps)} steps)')
     ctx.close(); ctx2.close(); b.close()

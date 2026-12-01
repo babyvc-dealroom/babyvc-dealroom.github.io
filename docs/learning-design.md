@@ -17,7 +17,7 @@ The Deal Room teaches by consequence: players sign terms, then live with them fo
 |---|---|
 | First entry | Four-line tour for their role |
 | Read phase | «Concept of the round» popup with a live example; coach tip |
-| Negotiation | Coach tips on anchoring and trading; walk-away warnings; impact preview two rounds ahead |
+| Negotiation | Coach tips on anchoring and trading; impact preview two rounds ahead; no walk-away warnings on screen: squads count on the cap table themselves, as the handout asks |
 | Incoming offer | Coach tip on not accepting the first offer |
 | Signing | Ceremony, then the relationship vote |
 | Debrief | Score reveal, quiz, leaderboard |

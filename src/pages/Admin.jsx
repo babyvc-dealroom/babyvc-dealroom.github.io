@@ -9,6 +9,7 @@ import Shell, { Loading } from '../components/Shell.jsx';
 import Icon from '../components/Icon.jsx';
 import ConfirmButton from '../components/ConfirmButton.jsx';
 import { errText } from '../lib/net.js';
+import { useCoach } from '../components/Coach.jsx';
 
 const shuffle = a => [...a].sort(() => Math.random() - 0.5);
 const pickNames = n => { const s = shuffle(SQUAD_NAMES.startup), i = shuffle(SQUAD_NAMES.investor); return Array.from({ length: n }, (_, k) => [s[k % s.length], i[k % i.length]]).flat(); };
@@ -121,13 +122,19 @@ function CreateGame({ onCreated }) {
   const [rounds, setRounds] = useState(3);
   const [min, setMin] = useState(DEFAULT_MINUTES);
   const [names, setNames] = useState(() => pickNames(20));
+  const [paper, setPaper] = useState(true);
+  const coach = useCoach();
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const perRound = min.brief + min.negotiate + min.sign + min.debrief;
   const total = sessionMinutes(rounds, min);
   const endsAt = new Date(Date.now() + total * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const go = async () => {
     setBusy(true); setErr('');
-    try { const id = await api.createGame({ name, tables, rounds, settings: { minutes: min }, names: names.slice(0, tables * 2) }); onCreated(id); }
+    try {
+      const id = await api.createGame({ name, tables, rounds, settings: { minutes: min, paper }, names: names.slice(0, tables * 2) });
+      coach.say(L(`Partita creata: ${tables} ${tables === 1 ? 'tavolo' : 'tavoli'}, ${tables * 2} squadre.`, `Game created: ${tables} ${tables === 1 ? 'table' : 'tables'}, ${tables * 2} squads.`), 'ok');
+      onCreated(id);
+    }
     catch (x) { setErr(x.message.includes('TOO_MANY_GAMES') ? L('Hai già 5 partite in corso: elimina o chiudi quelle che non ti servono, poi riprova.', 'You already have 5 games running: delete or end the ones you do not need, then try again.') : errText(x, L)); setBusy(false); }
   };
   return (
@@ -177,6 +184,13 @@ function CreateGame({ onCreated }) {
           {['brief', 'negotiate', 'sign', 'debrief', ...(rounds === 3 ? ['exit'] : [])].map(p => (
             <label key={p} className="field"><span>{L(...PHASE_LABEL[p])}</span><input type="number" min="1" max="60" value={min[p]} onChange={e => setMin(m => ({ ...m, [p]: Math.max(1, +e.target.value || 1) }))} /></label>
           ))}
+        </div>
+      </div>
+      <div className="wz-block">
+        <div className="wz-h"><b>{L('Come si firma?', 'How do tables sign?')}</b><span className="hint">{L('Su carta segue il volantino dei giocatori: i telefoni servono per Journey, Impara e classifica, e il facilitator inserisce termini, voti e punteggi.', 'On paper follows the player handout: phones are for the Journey, Learn and the leaderboard, and the facilitator enters terms, votes and scores.')}</span></div>
+        <div className="seg" role="group" aria-label={L('Come si firma', 'How tables sign')}>
+          <button type="button" aria-pressed={paper} onClick={() => setPaper(true)}><Icon name="pen" /> {L('Su carta (consigliato)', 'On paper (recommended)')}</button>
+          <button type="button" aria-pressed={!paper} onClick={() => setPaper(false)}><Icon name="send" /> {L('Nell\'app, con il PIN di squadra', 'In the app, with squad PINs')}</button>
         </div>
       </div>
       <p className="hint wz-privacy"><Icon name="shield" /> {L('Nessun account per i giocatori, nessun tracciamento. La partita e tutti i suoi dati si cancellano da soli dopo 7 giorni senza attività; puoi eliminarla prima da «Accessi».', 'No player accounts, no tracking. The game and all its data delete themselves after 7 days without activity; you can delete it sooner from «Access».')}</p>
